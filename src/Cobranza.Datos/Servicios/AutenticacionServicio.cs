@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cobranza.Datos.Servicios;
 
-public sealed class AutenticacionServicio(IDbContextFactory<CobranzaDbContext> fabrica)
+public sealed class AutenticacionServicio(IDbContextFactory<CobranzaDbContext> fabrica, Auditor auditor)
 {
     public const int LargoMinimoClave = 6;
 
@@ -26,7 +26,15 @@ public sealed class AutenticacionServicio(IDbContextFactory<CobranzaDbContext> f
         var usuario = await db.Usuarios.AsNoTracking().FirstOrDefaultAsync(u => u.NombreUsuario == nombre, ct);
 
         var claveOk = ClaveHasher.Verificar(clave, usuario?.ClaveHash ?? HashDeRelleno);
-        return usuario is { Activo: true } && claveOk ? usuario : null;
+        if (usuario is { Activo: true } && claveOk)
+        {
+            await auditor.RegistrarAsync(AccionAuditoria.InicioSesion, $"Ingresó {usuario.NombreUsuario}", usuario.Id, usuario.NombreCompleto, ct);
+            return usuario;
+        }
+
+        var motivo = usuario is null ? "el usuario no existe" : !claveOk ? "clave incorrecta" : "el usuario está desactivado";
+        await auditor.RegistrarAsync(AccionAuditoria.IngresoFallido, $"Intentó entrar como «{nombre}»: {motivo}", usuario?.Id, nombre, ct);
+        return null;
     }
 
     /// <summary>Primer uso del sistema: crea el administrador. Solo funciona si todavía no hay ningún usuario.</summary>
@@ -50,6 +58,8 @@ public sealed class AutenticacionServicio(IDbContextFactory<CobranzaDbContext> f
         };
         db.Usuarios.Add(usuario);
         await db.SaveChangesAsync(ct);
+        await auditor.RegistrarAsync(AccionAuditoria.UsuarioCreado,
+            $"Primer administrador: {usuario.NombreUsuario} ({usuario.NombreCompleto})", usuario.Id, usuario.NombreCompleto, ct);
         return usuario;
     }
 

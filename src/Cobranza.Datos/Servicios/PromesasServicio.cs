@@ -1,3 +1,4 @@
+using Cobranza.Core.Formato;
 using Cobranza.Core.Modelos;
 using Cobranza.Core.Reglas;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ public sealed record PromesaResumen(
 
 public sealed record CuotaParaPromesa(Guid CuotaId, string Texto);
 
-public sealed class PromesasServicio(IDbContextFactory<CobranzaDbContext> fabrica)
+public sealed class PromesasServicio(IDbContextFactory<CobranzaDbContext> fabrica, Auditor auditor)
 {
     public async Task<List<PromesaResumen>> ListarAsync(DateOnly hoy, CancellationToken ct = default)
     {
@@ -52,7 +53,8 @@ public sealed class PromesasServicio(IDbContextFactory<CobranzaDbContext> fabric
         if (monto is <= 0) throw new ErrorDeNegocio("El monto prometido tiene que ser mayor a cero.");
 
         await using var db = await fabrica.CreateDbContextAsync(ct);
-        var cuota = await db.Cuotas.FirstOrDefaultAsync(q => q.Id == cuotaId, ct) ?? throw new ErrorDeNegocio("La cuota no existe.");
+        var cuota = await db.Cuotas.Include(q => q.Factura).ThenInclude(f => f!.Cliente)
+                        .FirstOrDefaultAsync(q => q.Id == cuotaId, ct) ?? throw new ErrorDeNegocio("La cuota no existe.");
         if (cuota.EstaPagada) throw new ErrorDeNegocio("Esa cuota ya está pagada.");
 
         db.Promesas.Add(new Promesa
@@ -64,6 +66,11 @@ public sealed class PromesasServicio(IDbContextFactory<CobranzaDbContext> fabric
             CreadaEn = DateTime.Now,
             CreadaPor = usuario,
         });
+        var factura = cuota.Factura!;
+        auditor.Registrar(db, AccionAuditoria.PromesaCreada,
+            $"{factura.Cliente!.NombreCompleto} · factura {factura.Numero} cuota {cuota.Numero} · pagará el {fecha:dd/MM/yyyy}" +
+            (monto is { } m ? $" · {Moneda.Gs(m)}" : "") + (string.IsNullOrWhiteSpace(nota) ? "" : $" · {nota.Trim()}"),
+            factura.ClienteId);
         await db.GuardarAsync("", ct);
     }
 }

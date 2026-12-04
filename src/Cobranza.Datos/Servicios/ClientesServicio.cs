@@ -8,8 +8,17 @@ public sealed record ClienteResumen(
     Guid Id, string Nombre, string Cedula, string Telefono, string? Whatsapp, string Direccion, string Barrio,
     string Ciudad, EstadoCliente Estado, int FacturasVigentes, long Saldo, DateOnly? PrimerVencimientoImpago);
 
-public sealed class ClientesServicio(IDbContextFactory<CobranzaDbContext> fabrica)
+public sealed class ClientesServicio(IDbContextFactory<CobranzaDbContext> fabrica, Auditor auditor)
 {
+    private static readonly Dictionary<string, string> Etiquetas = new()
+    {
+        [nameof(Cliente.Nombre)] = "Nombre", [nameof(Cliente.Apellido)] = "Apellido", [nameof(Cliente.Cedula)] = "C.I.",
+        [nameof(Cliente.Telefono)] = "Teléfono", [nameof(Cliente.Whatsapp)] = "WhatsApp", [nameof(Cliente.Direccion)] = "Dirección",
+        [nameof(Cliente.Barrio)] = "Barrio", [nameof(Cliente.Ciudad)] = "Ciudad", [nameof(Cliente.Referencia)] = "Referencia",
+        [nameof(Cliente.LugarTrabajo)] = "Lugar de trabajo", [nameof(Cliente.TelefonoLaboral)] = "Teléfono laboral",
+        [nameof(Cliente.UbicacionUrl)] = "Ubicación", [nameof(Cliente.Estado)] = "Estado",
+    };
+
     public async Task<List<ClienteResumen>> ListarAsync(CancellationToken ct = default)
     {
         await using var db = await fabrica.CreateDbContextAsync(ct);
@@ -81,6 +90,11 @@ public sealed class ClientesServicio(IDbContextFactory<CobranzaDbContext> fabric
         cliente.TelefonoLaboral = Limpio(datos.TelefonoLaboral);
         cliente.UbicacionUrl = Limpio(datos.UbicacionUrl);
         cliente.Estado = datos.Estado;
+
+        if (datos.Id == Guid.Empty)
+            auditor.Registrar(db, AccionAuditoria.ClienteCreado, $"{cliente.NombreCompleto} · C.I. {cliente.Cedula}", cliente.Id);
+        else if (Cambios.Describir(db.Entry(cliente), Etiquetas) is { } cambios)
+            auditor.Registrar(db, AccionAuditoria.ClienteModificado, $"{cliente.NombreCompleto} · {cambios}", cliente.Id);
 
         await db.GuardarAsync($"Ya hay un cliente con la C.I. {cliente.Cedula}.", ct);
         return cliente.Id;

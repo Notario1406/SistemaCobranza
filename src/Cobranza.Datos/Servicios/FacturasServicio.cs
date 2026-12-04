@@ -1,3 +1,4 @@
+using Cobranza.Core.Formato;
 using Cobranza.Core.Modelos;
 using Cobranza.Core.Reglas;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ public sealed record NuevaFactura(
     Guid ClienteId, string Numero, DateOnly Fecha, long MontoTotal, long EntregaInicial,
     Frecuencia Frecuencia, int CantidadCuotas, DateOnly PrimerVencimiento, string? Observaciones);
 
-public sealed class FacturasServicio(IDbContextFactory<CobranzaDbContext> fabrica)
+public sealed class FacturasServicio(IDbContextFactory<CobranzaDbContext> fabrica, Auditor auditor)
 {
     public const int MaximoCuotas = 120;
 
@@ -43,8 +44,8 @@ public sealed class FacturasServicio(IDbContextFactory<CobranzaDbContext> fabric
     {
         Validar(datos);
         await using var db = await fabrica.CreateDbContextAsync(ct);
-        if (!await db.Clientes.AnyAsync(c => c.Id == datos.ClienteId, ct))
-            throw new ErrorDeNegocio("El cliente no existe.");
+        var cliente = await db.Clientes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == datos.ClienteId, ct)
+                      ?? throw new ErrorDeNegocio("El cliente no existe.");
 
         var factura = new Factura
         {
@@ -63,6 +64,10 @@ public sealed class FacturasServicio(IDbContextFactory<CobranzaDbContext> fabric
             factura.Cuotas.Add(new Cuota { Numero = c.Numero, Monto = c.Monto, Vencimiento = c.Vencimiento });
 
         db.Facturas.Add(factura);
+        auditor.Registrar(db, AccionAuditoria.FacturaCreada,
+            $"Factura {factura.Numero} · {cliente.NombreCompleto} · total {Moneda.Gs(factura.MontoTotal)}" +
+            (factura.EntregaInicial > 0 ? $", entrega {Moneda.Gs(factura.EntregaInicial)}" : "") +
+            $" · {factura.CantidadCuotas} cuotas ({factura.Frecuencia.ToString().ToLowerInvariant()})", cliente.Id);
         await db.GuardarAsync($"Ya existe una factura vigente con el N° {factura.Numero}.", ct);
         return factura.Id;
     }
@@ -72,7 +77,7 @@ public sealed class FacturasServicio(IDbContextFactory<CobranzaDbContext> fabric
     {
         if (string.IsNullOrWhiteSpace(motivo)) throw new ErrorDeNegocio("Escriba el motivo de la anulación.");
         await using var db = await fabrica.CreateDbContextAsync(ct);
-        var factura = await db.Facturas.FirstOrDefaultAsync(f => f.Id == facturaId, ct)
+        var factura = await db.Facturas.Include(f => f.Cliente).FirstOrDefaultAsync(f => f.Id == facturaId, ct)
                       ?? throw new ErrorDeNegocio("La factura no existe.");
         if (factura.EstaAnulada) throw new ErrorDeNegocio("La factura ya está anulada.");
         if (await db.Pagos.AnyAsync(p => p.FacturaId == facturaId && p.AnuladoEn == null, ct))
@@ -81,6 +86,9 @@ public sealed class FacturasServicio(IDbContextFactory<CobranzaDbContext> fabric
         factura.AnuladaEn = DateTime.Now;
         factura.AnuladaPor = usuario;
         factura.MotivoAnulacion = motivo.Trim();
+        auditor.Registrar(db, AccionAuditoria.FacturaAnulada,
+            $"Factura {factura.Numero} · {factura.Cliente!.NombreCompleto} · total {Moneda.Gs(factura.MontoTotal)} · Motivo: {factura.MotivoAnulacion}",
+            factura.ClienteId);
         await db.GuardarAsync("", ct);
     }
 }

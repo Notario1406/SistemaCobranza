@@ -4,8 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cobranza.Datos.Servicios;
 
-public sealed class UsuariosServicio(IDbContextFactory<CobranzaDbContext> fabrica)
+public sealed class UsuariosServicio(IDbContextFactory<CobranzaDbContext> fabrica, Auditor auditor)
 {
+    private static readonly Dictionary<string, string> Etiquetas = new()
+    {
+        [nameof(Usuario.NombreCompleto)] = "Nombre", [nameof(Usuario.Rol)] = "Rol", [nameof(Usuario.Activo)] = "Activo",
+    };
+
     public async Task<List<Usuario>> ListarAsync(CancellationToken ct = default)
     {
         await using var db = await fabrica.CreateDbContextAsync(ct);
@@ -18,7 +23,7 @@ public sealed class UsuariosServicio(IDbContextFactory<CobranzaDbContext> fabric
         catch (ArgumentException ex) { throw new ErrorDeNegocio(ex.Message); }
 
         await using var db = await fabrica.CreateDbContextAsync(ct);
-        db.Usuarios.Add(new Usuario
+        var usuario = new Usuario
         {
             NombreCompleto = nombreCompleto.Trim(),
             NombreUsuario = nombreUsuario.Trim(),
@@ -26,7 +31,9 @@ public sealed class UsuariosServicio(IDbContextFactory<CobranzaDbContext> fabric
             Rol = rol,
             Activo = true,
             CreadoEn = DateTime.Now,
-        });
+        };
+        db.Usuarios.Add(usuario);
+        auditor.Registrar(db, AccionAuditoria.UsuarioCreado, $"{usuario.NombreUsuario} ({usuario.NombreCompleto}) · rol {Permisos.Nombre(rol)}");
         await db.GuardarAsync($"Ya existe el usuario \"{nombreUsuario.Trim()}\".", ct);
     }
 
@@ -44,6 +51,8 @@ public sealed class UsuariosServicio(IDbContextFactory<CobranzaDbContext> fabric
         usuario.NombreCompleto = nombreCompleto.Trim();
         usuario.Rol = rol;
         usuario.Activo = activo;
+        if (Cambios.Describir(db.Entry(usuario), Etiquetas) is { } cambios)
+            auditor.Registrar(db, AccionAuditoria.UsuarioModificado, $"{usuario.NombreUsuario} · {cambios}");
         await db.GuardarAsync("", ct);
     }
 
@@ -54,6 +63,7 @@ public sealed class UsuariosServicio(IDbContextFactory<CobranzaDbContext> fabric
         await using var db = await fabrica.CreateDbContextAsync(ct);
         var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw new ErrorDeNegocio("El usuario no existe.");
         usuario.ClaveHash = ClaveHasher.Hashear(clave);
+        auditor.Registrar(db, AccionAuditoria.ClaveCambiada, $"Clave de {usuario.NombreUsuario} ({usuario.NombreCompleto})");
         await db.GuardarAsync("", ct);
     }
 }

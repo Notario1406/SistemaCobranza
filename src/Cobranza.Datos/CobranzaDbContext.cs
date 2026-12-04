@@ -1,4 +1,4 @@
-﻿using Cobranza.Core.Modelos;
+using Cobranza.Core.Modelos;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cobranza.Datos;
@@ -13,6 +13,7 @@ public class CobranzaDbContext(DbContextOptions<CobranzaDbContext> options) : Db
     public DbSet<PagoCuota> PagoCuotas => Set<PagoCuota>();
     public DbSet<Promesa> Promesas => Set<Promesa>();
     public DbSet<Empresa> Empresa => Set<Empresa>();
+    public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -23,10 +24,20 @@ public class CobranzaDbContext(DbContextOptions<CobranzaDbContext> options) : Db
         builder.Properties<Frecuencia>().HaveConversion<string>().HaveMaxLength(20);
         builder.Properties<EstadoCliente>().HaveConversion<string>().HaveMaxLength(20);
         builder.Properties<MetodoPago>().HaveConversion<string>().HaveMaxLength(20);
+        builder.Properties<AccionAuditoria>().HaveConversion<string>().HaveMaxLength(30);
     }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<RegistroAuditoria>(e =>
+        {
+            e.ToTable("Auditoria");
+            e.HasIndex(r => r.Fecha);
+            e.HasIndex(r => r.ClienteId);
+            e.Property(r => r.Detalle).HasMaxLength(2000);
+            e.Property(r => r.Equipo).HasMaxLength(100);
+        });
+
         b.Entity<Usuario>(e =>
         {
             e.Property(u => u.NombreUsuario).HasMaxLength(50);
@@ -100,6 +111,9 @@ public class CobranzaDbContext(DbContextOptions<CobranzaDbContext> options) : Db
         {
             e.ToTable("Empresa");
             e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.CarpetaCopiaExtra).HasMaxLength(500);
+            e.Property(x => x.UltimaCopiaArchivo).HasMaxLength(500);
+            e.Property(x => x.UltimoErrorCopia).HasMaxLength(1000);
         });
     }
 }

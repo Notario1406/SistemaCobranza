@@ -147,6 +147,16 @@ namespace Cobranza.Datos.Migraciones
                     b.Property<int>("Id")
                         .HasColumnType("int");
 
+                    b.Property<string>("CarpetaCopiaExtra")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("CopiasAutomaticas")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("DiasCopias")
+                        .HasColumnType("int");
+
                     b.Property<string>("Direccion")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -166,6 +176,17 @@ namespace Cobranza.Datos.Migraciones
                     b.Property<string>("Telefono")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UltimaCopiaArchivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("UltimaCopiaEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UltimoErrorCopia")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.HasKey("Id");
 
@@ -361,6 +382,50 @@ namespace Cobranza.Datos.Migraciones
                     b.HasIndex("CuotaId");
 
                     b.ToTable("Promesas");
+                });
+
+            modelBuilder.Entity("Cobranza.Core.Modelos.RegistroAuditoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Detalle")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Equipo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("Fecha");
+
+                    b.ToTable("Auditoria", (string)null);
                 });
 
             modelBuilder.Entity("Cobranza.Core.Modelos.Usuario", b =>

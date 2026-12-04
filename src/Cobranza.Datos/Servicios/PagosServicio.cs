@@ -1,4 +1,5 @@
-﻿using Cobranza.Core.Modelos;
+using Cobranza.Core.Formato;
+using Cobranza.Core.Modelos;
 using Cobranza.Core.Reglas;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ public sealed record FacturaConSaldo(Guid FacturaId, string Numero, long Saldo, 
 public sealed record NuevoPago(
     Guid ClienteId, Guid FacturaId, long Monto, MetodoPago Metodo, string NumeroRecibo, DateTime Fecha, string? Observaciones);
 
-public sealed class PagosServicio(IDbContextFactory<CobranzaDbContext> fabrica)
+public sealed class PagosServicio(IDbContextFactory<CobranzaDbContext> fabrica, Auditor auditor)
 {
     public async Task<List<PagoResumen>> ListarAsync(DateOnly desde, DateOnly hasta, CancellationToken ct = default)
     {
@@ -79,7 +80,7 @@ public sealed class PagosServicio(IDbContextFactory<CobranzaDbContext> fabrica)
         if (datos.Fecha.Date > DateTime.Today) throw new ErrorDeNegocio("La fecha del pago no puede ser futura.");
 
         await using var db = await fabrica.CreateDbContextAsync(ct);
-        var factura = await db.Facturas.Include(f => f.Cuotas)
+        var factura = await db.Facturas.Include(f => f.Cuotas).Include(f => f.Cliente)
                           .FirstOrDefaultAsync(f => f.Id == datos.FacturaId && f.ClienteId == datos.ClienteId, ct)
                       ?? throw new ErrorDeNegocio("La factura no existe.");
         if (factura.EstaAnulada) throw new ErrorDeNegocio("La factura está anulada.");
@@ -114,6 +115,11 @@ public sealed class PagosServicio(IDbContextFactory<CobranzaDbContext> fabrica)
         }
 
         db.Pagos.Add(pago);
+        auditor.Registrar(db, AccionAuditoria.PagoRegistrado,
+            $"Recibo {pago.NumeroRecibo} · {factura.Cliente!.NombreCompleto} · factura {factura.Numero} · {Moneda.Gs(pago.Monto)} " +
+            $"({pago.Metodo.ToString().ToLowerInvariant()}) · cuota{(aplicaciones.Count > 1 ? "s" : "")} {string.Join(", ", aplicaciones.Select(a => a.Numero))}" +
+            (pago.Fecha.Date != DateTime.Today ? $" · fecha del pago {pago.Fecha:dd/MM/yyyy}" : ""),
+            pago.ClienteId);
         await db.GuardarAsync($"El recibo N° {pago.NumeroRecibo} ya está usado en otro pago vigente.", ct);
         return pago.Id;
     }
@@ -124,6 +130,7 @@ public sealed class PagosServicio(IDbContextFactory<CobranzaDbContext> fabrica)
         if (string.IsNullOrWhiteSpace(motivo)) throw new ErrorDeNegocio("Escriba el motivo de la anulación.");
         await using var db = await fabrica.CreateDbContextAsync(ct);
         var pago = await db.Pagos.Include(p => p.Aplicaciones).ThenInclude(a => a.Cuota)
+                       .Include(p => p.Cliente).Include(p => p.Factura)
                        .FirstOrDefaultAsync(p => p.Id == pagoId, ct)
                    ?? throw new ErrorDeNegocio("El pago no existe.");
         if (pago.EstaAnulado) throw new ErrorDeNegocio("El pago ya está anulado.");
@@ -134,6 +141,9 @@ public sealed class PagosServicio(IDbContextFactory<CobranzaDbContext> fabrica)
         pago.AnuladoEn = DateTime.Now;
         pago.AnuladoPor = usuario;
         pago.MotivoAnulacion = motivo.Trim();
+        auditor.Registrar(db, AccionAuditoria.PagoAnulado,
+            $"Recibo {pago.NumeroRecibo} del {pago.Fecha:dd/MM/yyyy} · {pago.Cliente!.NombreCompleto} · factura {pago.Factura!.Numero} · " +
+            $"{Moneda.Gs(pago.Monto)} · Motivo: {pago.MotivoAnulacion}", pago.ClienteId);
         await db.GuardarAsync("", ct);
     }
 }
