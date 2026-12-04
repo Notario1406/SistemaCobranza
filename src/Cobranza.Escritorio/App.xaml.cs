@@ -4,6 +4,8 @@ using System.Windows.Markup;
 using Cobranza.Datos;
 using Cobranza.Datos.Conexion;
 using Cobranza.Datos.Servicios;
+using Cobranza.Escritorio.Formularios;
+using Cobranza.Escritorio.Infraestructura;
 using Cobranza.Escritorio.Ventanas;
 using Cobranza.Escritorio.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -130,14 +132,41 @@ public partial class App : Application
         s.AddDbContextFactory<CobranzaDbContext>(o => o.UseSqlServer(config.CadenaDeConexion()));
         s.AddSingleton(new Sesion(config, demo));
 
+        s.AddSingleton<Navegador>();
+        s.AddSingleton<Dialogos>();
+
+        // Servicios de datos (sin estado: cada operación abre y cierra su conexión).
         s.AddSingleton<AutenticacionServicio>();
         s.AddSingleton<CobrosServicio>();
         s.AddSingleton<EmpresaServicio>();
+        s.AddSingleton<ClientesServicio>();
+        s.AddSingleton<FacturasServicio>();
+        s.AddSingleton<PagosServicio>();
+        s.AddSingleton<PromesasServicio>();
+        s.AddSingleton<CajaServicio>();
+        s.AddSingleton<ReportesServicio>();
+        s.AddSingleton<UsuariosServicio>();
 
+        // Pantallas y formularios: uno nuevo cada vez que se abren.
         s.AddTransient<LoginViewModel>();
         s.AddTransient<PrimerUsuarioViewModel>();
-        s.AddTransient<CobrosViewModel>();
         s.AddTransient<PrincipalViewModel>();
+        s.AddTransient<CobrosViewModel>();
+        s.AddTransient<ClientesViewModel>();
+        s.AddTransient<FichaClienteViewModel>();
+        s.AddTransient<FacturasViewModel>();
+        s.AddTransient<PagosViewModel>();
+        s.AddTransient<PromesasViewModel>();
+        s.AddTransient<CajaViewModel>();
+        s.AddTransient<ReportesViewModel>();
+        s.AddTransient<UsuariosViewModel>();
+        s.AddTransient<ConfiguracionViewModel>();
+        s.AddTransient<ClienteFormViewModel>();
+        s.AddTransient<FacturaFormViewModel>();
+        s.AddTransient<PagoFormViewModel>();
+        s.AddTransient<PromesaFormViewModel>();
+        s.AddTransient<ElegirClienteViewModel>();
+        s.AddTransient<UsuarioFormViewModel>();
         return s.BuildServiceProvider();
     }
 

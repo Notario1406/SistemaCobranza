@@ -1,0 +1,65 @@
+<UserControl x:Class="Cobranza.Escritorio.Vistas.ClientesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Cobranza.Escritorio.ViewModels"
+             xmlns:reglas="clr-namespace:Cobranza.Core.Reglas;assembly=Cobranza.Core"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:ClientesViewModel}">
+    <DockPanel Margin="24,20">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Ver ficha" Command="{Binding VerFichaCommand}" Margin="0,0,8,0" />
+                <Button Content="Editar" Command="{Binding EditarCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding PuedeEditar, Converter={StaticResource BoolAVisibilidad}}" />
+                <Button Content="Nueva factura" Command="{Binding NuevaFacturaCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding PuedeFacturar, Converter={StaticResource BoolAVisibilidad}}" />
+                <Button Content="Cobrar" Command="{Binding CobrarCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding PuedeCobrar, Converter={StaticResource BoolAVisibilidad}}" />
+                <Button Content="Nuevo cliente" Style="{StaticResource Primario}" Command="{Binding NuevoCommand}"
+                        Visibility="{Binding PuedeEditar, Converter={StaticResource BoolAVisibilidad}}" />
+            </StackPanel>
+            <TextBlock Text="Clientes" Style="{StaticResource Titulo}" />
+        </DockPanel>
+
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Pie}" Style="{StaticResource Secundario}" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Buscar:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox Text="{Binding Busqueda, UpdateSourceTrigger=PropertyChanged}" Width="320"
+                         ToolTip="Nombre, cédula, teléfono, dirección, barrio o ciudad (con o sin puntos y espacios)" />
+                <ComboBox ItemsSource="{Binding Source={x:Static vm:ClientesViewModel.Situaciones}}" DisplayMemberPath="Nombre"
+                          SelectedValuePath="Valor" SelectedValue="{Binding Situacion}" Width="220" Margin="12,0,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Lista}" SelectedItem="{Binding Seleccionado}">
+            <DataGrid.InputBindings>
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding VerFichaCommand}" />
+            </DataGrid.InputBindings>
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Situacion}" Value="{x:Static reglas:SituacionCliente.Moroso}">
+                            <Setter Property="Foreground" Value="{StaticResource Atraso}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Situacion}" Value="{x:Static reglas:SituacionCliente.Atrasado}">
+                            <Setter Property="Foreground" Value="{StaticResource Hoy}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Cliente" Binding="{Binding Nombre}" Width="2*" />
+                <DataGridTextColumn Header="C.I." Binding="{Binding Cedula}" Width="90" />
+                <DataGridTextColumn Header="Teléfono" Binding="{Binding Telefono}" Width="110" />
+                <DataGridTextColumn Header="Barrio" Binding="{Binding Barrio}" Width="*" />
+                <DataGridTextColumn Header="Ciudad" Binding="{Binding Ciudad}" Width="*" />
+                <DataGridTextColumn Header="Facturas" Binding="{Binding Facturas}" Width="70" />
+                <DataGridTextColumn Header="Saldo Gs." Binding="{Binding Saldo}" Width="100" ElementStyle="{StaticResource CeldaMonto}" SortMemberPath="SaldoNumero" />
+                <DataGridTextColumn Header="Situación" Binding="{Binding SituacionTexto}" Width="1.3*" SortMemberPath="DiasAtraso" />
+                <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="90" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

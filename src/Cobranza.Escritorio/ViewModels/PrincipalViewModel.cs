@@ -2,53 +2,85 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Cobranza.Core.Seguridad;
 using Cobranza.Datos.Servicios;
+using Cobranza.Escritorio.Infraestructura;
 
 namespace Cobranza.Escritorio.ViewModels;
 
-public sealed record SeccionMenu(string Nombre, bool Disponible)
+/// <summary>Una opción del menú lateral: su nombre, la pantalla que abre y el permiso que hace falta.</summary>
+public partial class SeccionMenu(string nombre, Type pantalla) : ObservableObject
 {
-    public string Ayuda => Disponible ? Nombre : $"{Nombre} (próximamente)";
+    public string Nombre { get; } = nombre;
+    public Type Pantalla { get; } = pantalla;
+    [ObservableProperty] public partial bool Activa { get; set; }
 }
 
-public partial class PrincipalViewModel(Sesion sesion, EmpresaServicio empresa, CobrosViewModel cobros) : ObservableObject
+public partial class PrincipalViewModel : ObservableObject
 {
+    private readonly Sesion _sesion;
+    private readonly EmpresaServicio _empresa;
+    private readonly Navegador _navegador;
+
+    public PrincipalViewModel(Sesion sesion, EmpresaServicio empresa, Navegador navegador)
+    {
+        _sesion = sesion;
+        _empresa = empresa;
+        _navegador = navegador;
+
+        // Cada usuario ve solo las secciones que su rol permite.
+        var todas = new (string Nombre, Type Pantalla, Permiso? Permiso)[]
+        {
+            ("Cobros del día", typeof(CobrosViewModel), null),
+            ("Clientes", typeof(ClientesViewModel), null),
+            ("Facturas", typeof(FacturasViewModel), null),
+            ("Pagos", typeof(PagosViewModel), null),
+            ("Promesas", typeof(PromesasViewModel), null),
+            ("Cierre de caja", typeof(CajaViewModel), Permiso.CerrarCaja),
+            ("Reportes", typeof(ReportesViewModel), Permiso.ExportarReportes),
+            ("Usuarios", typeof(UsuariosViewModel), Permiso.GestionarUsuarios),
+            ("Configuración", typeof(ConfiguracionViewModel), Permiso.Configurar),
+        };
+        Secciones = todas.Where(s => s.Permiso is null || sesion.Puede(s.Permiso.Value))
+            .Select(s => new SeccionMenu(s.Nombre, s.Pantalla)).ToList();
+    }
+
     public event Action? CerrarSesionPedido;
 
-    public CobrosViewModel Cobros { get; } = cobros;
+    public IReadOnlyList<SeccionMenu> Secciones { get; }
 
     [ObservableProperty] public partial string NombreEmpresa { get; set; } = "";
+    [ObservableProperty] public partial object? Actual { get; set; }
 
-    public string Usuario => sesion.UsuarioActual.NombreCompleto;
-    public string Rol => Permisos.Nombre(sesion.UsuarioActual.Rol);
-    public bool ModoDemo => sesion.ModoDemo;
+    public string Usuario => _sesion.UsuarioActual.NombreCompleto;
+    public string Rol => Permisos.Nombre(_sesion.UsuarioActual.Rol);
+    public bool ModoDemo => _sesion.ModoDemo;
 
     public string Conexion =>
-        $"{(sesion.Conexion.EsPcPrincipal ? "PC principal" : "PC adicional")} · Servidor {sesion.Conexion.Servidor} · Base {sesion.Conexion.BaseDeDatos}";
-
-    // El resto de las secciones se habilitan en las próximas etapas.
-    public IReadOnlyList<SeccionMenu> Secciones { get; } =
-    [
-        new("Cobros del día", true),
-        new("Clientes", false),
-        new("Facturas", false),
-        new("Pagos", false),
-        new("Promesas", false),
-        new("Cierre de caja", false),
-        new("Reportes", false),
-        new("Usuarios", false),
-        new("Configuración", false),
-    ];
+        $"{(_sesion.Conexion.EsPcPrincipal ? "PC principal" : "PC adicional")} · Servidor {_sesion.Conexion.Servidor} · Base {_sesion.Conexion.BaseDeDatos}";
 
     public async Task IniciarAsync()
     {
-        NombreEmpresa = (await empresa.ObtenerAsync()).Nombre;
-        await Cobros.CargarAsync();
+        _navegador.AlNavegar = pantalla =>
+        {
+            Actual = pantalla;
+            if (pantalla is ConfiguracionViewModel config)
+                config.EmpresaCambiada += async () => NombreEmpresa = (await _empresa.ObtenerAsync()).Nombre;
+        };
+        NombreEmpresa = (await _empresa.ObtenerAsync()).Nombre;
+        await IrAAsync(Secciones[0]);
+    }
+
+    [RelayCommand]
+    private Task IrAAsync(SeccionMenu seccion)
+    {
+        foreach (var s in Secciones) s.Activa = s == seccion;
+        return _navegador.IrAAsync(seccion.Pantalla);
     }
 
     [RelayCommand]
     private void CerrarSesion()
     {
-        sesion.Usuario = null;
+        _navegador.Reiniciar();
+        _sesion.Usuario = null;
         CerrarSesionPedido?.Invoke();
     }
 }

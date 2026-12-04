@@ -1,0 +1,181 @@
+<UserControl x:Class="Cobranza.Escritorio.Vistas.FichaClienteView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Cobranza.Escritorio.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:FichaClienteViewModel}">
+    <DockPanel Margin="24,20">
+        <!-- Encabezado -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <Button DockPanel.Dock="Left" Content="← Volver" Command="{Binding VolverCommand}" VerticalAlignment="Top" Margin="0,2,16,0" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <Button Content="WhatsApp" Command="{Binding WhatsAppCommand}" Margin="0,0,8,0" ToolTip="Abrir WhatsApp con un recordatorio de pago" />
+                <Button Content="Ubicación" Command="{Binding AbrirUbicacionCommand}" Margin="0,0,8,0" />
+                <Button Content="Editar datos" Command="{Binding EditarCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding PuedeEditar, Converter={StaticResource BoolAVisibilidad}}" />
+                <Button Content="Nueva factura" Command="{Binding NuevaFacturaCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding PuedeFacturar, Converter={StaticResource BoolAVisibilidad}}" />
+                <Button Content="Promesa de pago" Command="{Binding PromesaCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding PuedePrometer, Converter={StaticResource BoolAVisibilidad}}" />
+                <Button Content="Cobrar" Style="{StaticResource Primario}" Command="{Binding CobrarCommand}"
+                        Visibility="{Binding PuedeCobrar, Converter={StaticResource BoolAVisibilidad}}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="{Binding Nombre}" Style="{StaticResource Titulo}" />
+                <TextBlock Style="{StaticResource Secundario}">
+                    <Run Text="C.I." /> <Run Text="{Binding Cliente.Cedula, Mode=OneWay}" />
+                    <Run Text=" · Tel." /> <Run Text="{Binding Cliente.Telefono, Mode=OneWay}" />
+                    <Run Text=" · " /> <Run Text="{Binding Direccion, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Resumen -->
+        <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="0,0,0,14">
+            <Border Style="{StaticResource Tarjeta}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="Situación" Style="{StaticResource Secundario}" />
+                    <TextBlock Text="{Binding Situacion}" FontSize="16" FontWeight="SemiBold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EnAtraso}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Atraso}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tarjeta}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="Saldo total" Style="{StaticResource Secundario}" />
+                    <TextBlock Text="{Binding SaldoTotal}" FontSize="16" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tarjeta}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="Vencido a hoy" Style="{StaticResource Secundario}" />
+                    <TextBlock Text="{Binding Vencido}" FontSize="16" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tarjeta}">
+                <StackPanel>
+                    <TextBlock Text="Total pagado" Style="{StaticResource Secundario}" />
+                    <TextBlock Text="{Binding TotalPagado}" FontSize="16" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <TabControl Padding="12">
+            <TabItem Header="  Facturas y cuotas  ">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="1.6*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,6">
+                        <Button DockPanel.Dock="Right" Content="Anular factura" Command="{Binding AnularFacturaCommand}"
+                                Visibility="{Binding PuedeAnular, Converter={StaticResource BoolAVisibilidad}}" />
+                        <TextBlock Text="Facturas" Style="{StaticResource Subtitulo}" VerticalAlignment="Center" Margin="0" />
+                    </DockPanel>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Facturas}" SelectedItem="{Binding FacturaSeleccionada}" RowStyle="{StaticResource FilaAnulable}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="N° factura" Binding="{Binding Numero}" Width="140" />
+                            <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy}" Width="90" />
+                            <DataGridTextColumn Header="Total Gs." Binding="{Binding Total}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                            <DataGridTextColumn Header="Entrega Gs." Binding="{Binding Entrega}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                            <DataGridTextColumn Header="Frecuencia" Binding="{Binding Frecuencia}" Width="90" />
+                            <DataGridTextColumn Header="Cuotas pagadas" Binding="{Binding CuotasPagadas}" Width="110" />
+                            <DataGridTextColumn Header="Saldo Gs." Binding="{Binding Saldo}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                            <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Grid.Row="2" Text="{Binding TituloCuotas}" Style="{StaticResource Subtitulo}" Margin="0,14,0,6" />
+                    <DataGrid Grid.Row="3" ItemsSource="{Binding Cuotas}" SelectedItem="{Binding CuotaSeleccionada}">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Vencida}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Atraso}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Pagada}" Value="True">
+                                        <Setter Property="Foreground" Value="#7A8694" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Cuota" Binding="{Binding Numero}" Width="60" />
+                            <DataGridTextColumn Header="Vencimiento" Binding="{Binding Vencimiento, StringFormat=dd/MM/yyyy}" Width="100" />
+                            <DataGridTextColumn Header="Monto Gs." Binding="{Binding Monto}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                            <DataGridTextColumn Header="Pagado Gs." Binding="{Binding Pagado}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                            <DataGridTextColumn Header="Saldo Gs." Binding="{Binding Saldo}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                            <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="*" />
+                            <DataGridTextColumn Header="Promesa de pago" Binding="{Binding Promesa}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="  Pagos  ">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <Button DockPanel.Dock="Right" Content="Anular pago" Command="{Binding AnularPagoCommand}"
+                                Visibility="{Binding PuedeAnular, Converter={StaticResource BoolAVisibilidad}}" />
+                        <TextBlock Text="Historial de pagos" Style="{StaticResource Subtitulo}" VerticalAlignment="Center" Margin="0" />
+                    </DockPanel>
+                    <DataGrid ItemsSource="{Binding Pagos}" SelectedItem="{Binding PagoSeleccionado}" RowStyle="{StaticResource FilaAnulable}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="120" />
+                            <DataGridTextColumn Header="Recibo" Binding="{Binding Recibo}" Width="80" />
+                            <DataGridTextColumn Header="Factura" Binding="{Binding Factura}" Width="140" />
+                            <DataGridTextColumn Header="Cuotas" Binding="{Binding Cuotas}" Width="80" />
+                            <DataGridTextColumn Header="Monto Gs." Binding="{Binding Monto}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                            <DataGridTextColumn Header="Forma" Binding="{Binding Metodo}" Width="100" />
+                            <DataGridTextColumn Header="Cobró" Binding="{Binding Usuario}" Width="140" />
+                            <DataGridTextColumn Header="Observación" Binding="{Binding Observacion}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="  Datos personales  ">
+                <Grid Margin="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="170" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" />
+                        <RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" />
+                        <RowDefinition Height="28" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Teléfono" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Cliente.Telefono}" />
+                    <TextBlock Grid.Row="1" Text="WhatsApp" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Cliente.Whatsapp}" />
+                    <TextBlock Grid.Row="2" Text="Dirección" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Direccion}" />
+                    <TextBlock Grid.Row="3" Text="Referencia" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Cliente.Referencia}" />
+                    <TextBlock Grid.Row="4" Text="Lugar de trabajo" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Cliente.LugarTrabajo}" />
+                    <TextBlock Grid.Row="5" Text="Teléfono laboral" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Cliente.TelefonoLaboral}" />
+                    <TextBlock Grid.Row="6" Text="Estado" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Cliente.Estado}" />
+                    <TextBlock Grid.Row="7" Text="Cliente desde" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding Cliente.FechaAlta, StringFormat=dd/MM/yyyy}" />
+                    <TextBlock Grid.Row="8" Text="Ubicación" Style="{StaticResource Secundario}" />
+                    <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding Cliente.UbicacionUrl}" TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

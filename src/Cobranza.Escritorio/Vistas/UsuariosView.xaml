@@ -1,0 +1,34 @@
+<UserControl x:Class="Cobranza.Escritorio.Vistas.UsuariosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Cobranza.Escritorio.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:UsuariosViewModel}">
+    <DockPanel Margin="24,20">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Editar / cambiar clave" Command="{Binding EditarCommand}" Margin="0,0,8,0" />
+                <Button Content="Nuevo usuario" Style="{StaticResource Primario}" Command="{Binding NuevoCommand}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Usuarios" Style="{StaticResource Titulo}" />
+                <TextBlock Style="{StaticResource Secundario}" TextWrapping="Wrap"
+                           Text="Administrador: todo. Supervisor: todo menos usuarios y configuración. Caja: clientes, facturas, cobros y cierre. Cobrador: cobros y promesas. Solo lectura: consulta." />
+            </StackPanel>
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Lista}" SelectedItem="{Binding Seleccionado}" RowStyle="{StaticResource FilaAnulable}">
+            <DataGrid.InputBindings>
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditarCommand}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Nombre" Binding="{Binding NombreCompleto}" Width="2*" />
+                <DataGridTextColumn Header="Usuario" Binding="{Binding NombreUsuario}" Width="*" />
+                <DataGridTextColumn Header="Rol" Binding="{Binding Rol}" Width="*" />
+                <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="100" />
+                <DataGridTextColumn Header="Creado" Binding="{Binding CreadoEn, StringFormat=dd/MM/yyyy}" Width="100" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

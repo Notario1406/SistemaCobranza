@@ -1,0 +1,56 @@
+<UserControl x:Class="Cobranza.Escritorio.Vistas.CajaView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Cobranza.Escritorio.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:CajaViewModel}">
+    <DockPanel Margin="24,20">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Exportar a Excel" Command="{Binding ExportarExcelCommand}" Margin="0,0,8,0" />
+                <Button Content="Imprimir / PDF" Style="{StaticResource Primario}" Command="{Binding ExportarPdfCommand}" />
+            </StackPanel>
+            <TextBlock Text="Cierre de caja" Style="{StaticResource Titulo}" />
+        </DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <TextBlock Text="Día" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <DatePicker SelectedDate="{Binding Dia}" Width="125" />
+            <TextBlock Text="Cobrado por" VerticalAlignment="Center" Margin="16,0,6,0" />
+            <ComboBox ItemsSource="{Binding Usuarios}" SelectedItem="{Binding Usuario}" DisplayMemberPath="Nombre" Width="220" />
+            <Button Content="Actualizar" Command="{Binding ActualizarCommand}" Margin="12,0,0,0" />
+        </StackPanel>
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource Tarjeta}" Margin="0,0,0,12">
+            <StackPanel>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                        <TextBlock Text="Total cobrado" Style="{StaticResource Secundario}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding Total}" FontSize="22" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Por forma de pago" Style="{StaticResource Secundario}" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding Totales}" />
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Text="{Binding Recibos}" Style="{StaticResource Secundario}" Margin="0,10,0,0" />
+                <TextBlock Text="{Binding Faltantes}" Style="{StaticResource MensajeError}" FontWeight="SemiBold" />
+            </StackPanel>
+        </Border>
+
+        <DataGrid ItemsSource="{Binding Pagos}" RowStyle="{StaticResource FilaAnulable}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Hora" Binding="{Binding Fecha, StringFormat=HH:mm}" Width="60" />
+                <DataGridTextColumn Header="Recibo" Binding="{Binding Recibo}" Width="80" />
+                <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="2*" />
+                <DataGridTextColumn Header="Factura" Binding="{Binding Factura}" Width="140" />
+                <DataGridTextColumn Header="Cuotas" Binding="{Binding Cuotas}" Width="70" />
+                <DataGridTextColumn Header="Monto Gs." Binding="{Binding Monto}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                <DataGridTextColumn Header="Forma" Binding="{Binding Metodo}" Width="100" />
+                <DataGridTextColumn Header="Cobró" Binding="{Binding Usuario}" Width="140" />
+                <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

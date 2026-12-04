@@ -1,5 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:Cobranza.Escritorio">
+
+    <local:TextoAVisibilidadConverter x:Key="TextoAVisibilidad" />
+    <local:IgualesConverter x:Key="Iguales" />
+    <BooleanToVisibilityConverter x:Key="BoolAVisibilidad" />
 
     <!-- Estilo sobrio "de sistema": blanco y grises, un acento azul grisáceo.
          Color solo para estados: rojo apagado = atraso, ámbar = vence hoy. -->
@@ -203,5 +208,52 @@
     <Style TargetType="TextBlock" x:Key="CeldaMonto">
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+    </Style>
+
+    <!-- Ventanas de carga de datos -->
+    <Style TargetType="Window" x:Key="VentanaFormulario" BasedOn="{StaticResource Ventana}">
+        <Setter Property="SizeToContent" Value="Height" />
+        <Setter Property="ResizeMode" Value="NoResize" />
+        <Setter Property="ShowInTaskbar" Value="False" />
+    </Style>
+
+    <Style TargetType="Border" x:Key="Tarjeta">
+        <Setter Property="Background" Value="{StaticResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Borde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <!-- Mensaje de error dentro de un formulario -->
+    <Style TargetType="TextBlock" x:Key="MensajeError">
+        <Setter Property="Foreground" Value="{StaticResource Atraso}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,4,0,8" />
+        <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource TextoAVisibilidad}}" />
+    </Style>
+
+    <Style TargetType="ComboBox">
+        <Setter Property="Padding" Value="6,5" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style TargetType="DatePicker">
+        <Setter Property="Padding" Value="4,3" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- Filas de registros anulados: en gris -->
+    <Style TargetType="DataGridRow" x:Key="FilaAnulable">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Anulado}" Value="True">
+                <Setter Property="Foreground" Value="#9AA3AD" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="TextBlock" x:Key="Subtitulo">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
 </ResourceDictionary>

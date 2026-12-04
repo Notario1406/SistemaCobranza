@@ -1,0 +1,95 @@
+<Window x:Class="Cobranza.Escritorio.Formularios.ClienteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:f="clr-namespace:Cobranza.Escritorio.Formularios"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance f:ClienteFormViewModel}"
+        Title="{Binding Titulo}" Style="{StaticResource VentanaFormulario}" Width="640">
+    <StackPanel Margin="20">
+        <TextBlock Text="{Binding Titulo}" Style="{StaticResource Titulo}" Margin="0,0,0,14" />
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Text="Nombre *" Style="{StaticResource Etiqueta}" />
+                <TextBox x:Name="Primero" Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Text="Apellido *" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Apellido, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Text="Cédula de identidad *" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Cedula, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Text="Estado" Style="{StaticResource Etiqueta}" />
+                <ComboBox ItemsSource="{Binding Source={x:Static f:ClienteFormViewModel.Estados}}" DisplayMemberPath="Nombre"
+                          SelectedValuePath="Valor" SelectedValue="{Binding Estado}" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Text="Teléfono *" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Telefono, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Text="WhatsApp" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Whatsapp, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Margin="0,0,0,10">
+                <TextBlock Text="Dirección" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Direccion, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Text="Barrio" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Barrio, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Text="Ciudad" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Ciudad, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="5" Grid.ColumnSpan="3" Margin="0,0,0,10">
+                <TextBlock Text="Referencia (cómo llegar)" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Referencia, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="6" Grid.Column="0" Margin="0,0,0,10">
+                <TextBlock Text="Lugar de trabajo" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding LugarTrabajo, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Grid.Row="6" Grid.Column="2" Margin="0,0,0,10">
+                <TextBlock Text="Teléfono laboral" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding TelefonoLaboral, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Text="Ubicación (link de Google Maps)" Style="{StaticResource Etiqueta}" />
+        <TextBox Text="{Binding UbicacionUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+
+        <TextBlock Text="{Binding Error}" Style="{StaticResource MensajeError}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="Cancelar" Command="{Binding CancelarCommand}" IsCancel="True" Margin="0,0,8,0" />
+            <Button Content="Guardar" Style="{StaticResource Primario}" Command="{Binding GuardarCommand}" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

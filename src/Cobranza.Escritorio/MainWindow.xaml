@@ -9,6 +9,20 @@
         Title="{Binding NombreEmpresa, StringFormat={}{0} — Sistema de Cobranzas}"
         Style="{StaticResource Ventana}" Width="1280" Height="800" MinWidth="1000" MinHeight="600"
         WindowStartupLocation="CenterScreen" WindowState="Maximized">
+    <Window.Resources>
+        <!-- Qué vista se usa para mostrar cada pantalla (ViewModel) -->
+        <DataTemplate DataType="{x:Type vm:CobrosViewModel}"><vistas:CobrosView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ClientesViewModel}"><vistas:ClientesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:FichaClienteViewModel}"><vistas:FichaClienteView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:FacturasViewModel}"><vistas:FacturasView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PagosViewModel}"><vistas:PagosView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PromesasViewModel}"><vistas:PromesasView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CajaViewModel}"><vistas:CajaView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ReportesViewModel}"><vistas:ReportesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UsuariosViewModel}"><vistas:UsuariosView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ConfiguracionViewModel}"><vistas:ConfiguracionView /></DataTemplate>
+    </Window.Resources>
+
     <DockPanel>
         <!-- Menú lateral -->
         <Border DockPanel.Dock="Left" Width="210" Background="#22313F">
@@ -19,17 +33,8 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="18,0,18,18">
-                    <Border Background="#9A6400" CornerRadius="2" Padding="6,2" HorizontalAlignment="Left" Margin="0,0,0,10">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ModoDemo}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
+                    <Border Background="#9A6400" CornerRadius="2" Padding="6,2" HorizontalAlignment="Left" Margin="0,0,0,10"
+                            Visibility="{Binding ModoDemo, Converter={StaticResource BoolAVisibilidad}}">
                         <TextBlock Text="MODO DEMOSTRACIÓN" Foreground="White" FontSize="11" FontWeight="SemiBold" />
                     </Border>
                     <TextBlock Text="{Binding Usuario}" Foreground="White" TextTrimming="CharacterEllipsis" />
@@ -40,8 +45,20 @@
                 <ItemsControl ItemsSource="{Binding Secciones}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="vm:SeccionMenu">
-                            <Button Style="{StaticResource Menu}" Content="{Binding Nombre}" IsEnabled="{Binding Disponible}"
-                                    ToolTip="{Binding Ayuda}" ToolTipService.ShowOnDisabled="True" />
+                            <Button Content="{Binding Nombre}"
+                                    Command="{Binding DataContext.IrACommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource Menu}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Activa}" Value="True">
+                                                <Setter Property="Background" Value="#3E5C76" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -53,7 +70,7 @@
             <TextBlock Text="{Binding Conexion}" Style="{StaticResource Secundario}" FontSize="12" />
         </Border>
 
-        <!-- Contenido -->
-        <vistas:CobrosView DataContext="{Binding Cobros}" />
+        <!-- Pantalla actual -->
+        <ContentControl Content="{Binding Actual}" Focusable="False" />
     </DockPanel>
 </Window>

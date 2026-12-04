@@ -1,0 +1,16 @@
+<Window x:Class="Cobranza.Escritorio.Formularios.MotivoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Anular" Style="{StaticResource VentanaFormulario}" Width="460">
+    <StackPanel Margin="20">
+        <TextBlock x:Name="TxtTitulo" Style="{StaticResource Titulo}" Margin="0,0,0,6" />
+        <TextBlock x:Name="TxtDetalle" Style="{StaticResource Secundario}" TextWrapping="Wrap" Margin="0,0,0,14" />
+        <TextBlock Text="Motivo (queda registrado)" Style="{StaticResource Etiqueta}" />
+        <TextBox x:Name="TxtMotivo" Height="64" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" />
+        <TextBlock x:Name="TxtError" Style="{StaticResource MensajeError}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="Cancelar" IsCancel="True" Margin="0,0,8,0" />
+            <Button Content="Anular" Style="{StaticResource Primario}" Click="Aceptar_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -42,7 +42,7 @@
                 <TextBlock Text="Mostrar los próximos" VerticalAlignment="Center" Style="{StaticResource Secundario}" Margin="0,0,8,0" />
                 <ComboBox ItemsSource="{Binding Source={x:Static vm:CobrosViewModel.Rangos}}" SelectedItem="{Binding DiasAdelante}"
                           ItemStringFormat="{}{0} días" Width="90" VerticalContentAlignment="Center" />
-                <Button Content="Actualizar" Command="{Binding CargarCommand}" Margin="8,0,0,0" />
+                <Button Content="Actualizar" Command="{Binding ActualizarCommand}" Margin="8,0,0,0" />
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="Cobros del día" Style="{StaticResource Titulo}" />
@@ -91,15 +91,25 @@
 
         <!-- Búsqueda -->
         <DockPanel Grid.Row="2" Margin="0,0,0,8">
-            <TextBlock DockPanel.Dock="Right" Text="{Binding PieDeTabla}" Style="{StaticResource Secundario}" VerticalAlignment="Center" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <TextBlock Text="{Binding PieDeTabla}" Style="{StaticResource Secundario}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                <Button Content="Ver ficha" Command="{Binding VerFichaCommand}" Margin="0,0,8,0" />
+                <Button Content="Promesa de pago" Command="{Binding PromesaCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding PuedePrometer, Converter={StaticResource BoolAVisibilidad}}" />
+                <Button Content="Cobrar" Style="{StaticResource Primario}" Command="{Binding CobrarCommand}"
+                        Visibility="{Binding PuedeCobrar, Converter={StaticResource BoolAVisibilidad}}" />
+            </StackPanel>
             <TextBlock DockPanel.Dock="Left" Text="Buscar:" VerticalAlignment="Center" Margin="0,0,8,0" />
             <TextBox Text="{Binding Busqueda, UpdateSourceTrigger=PropertyChanged}" Width="320" HorizontalAlignment="Left"
-                     ToolTip="Nombre, cédula, barrio, ciudad o teléfono" />
+                     ToolTip="Nombre, cédula, teléfono, barrio o ciudad (con o sin puntos y espacios)" />
         </DockPanel>
 
         <!-- Clientes a cobrar -->
         <Grid Grid.Row="3">
             <DataGrid ItemsSource="{Binding Clientes}" SelectedItem="{Binding Seleccionado}" RowStyle="{StaticResource FilaPorGrupo}">
+                <DataGrid.InputBindings>
+                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding VerFichaCommand}" />
+                </DataGrid.InputBindings>
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="2*" />
                     <DataGridTextColumn Header="C.I." Binding="{Binding Cedula}" Width="90" />
@@ -128,7 +138,7 @@
         <TextBlock Grid.Row="4" Text="{Binding TituloDetalle}" FontWeight="SemiBold" Margin="0,16,0,8" />
 
         <!-- Cuotas del cliente seleccionado -->
-        <DataGrid Grid.Row="5" ItemsSource="{Binding Lineas}" RowStyle="{StaticResource FilaPorGrupo}">
+        <DataGrid Grid.Row="5" ItemsSource="{Binding Lineas}" SelectedItem="{Binding LineaSeleccionada}" RowStyle="{StaticResource FilaPorGrupo}">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Factura" Binding="{Binding Factura}" Width="140" />
                 <DataGridTextColumn Header="Cuota" Binding="{Binding Cuota}" Width="80" />
@@ -153,11 +163,6 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <!-- Error -->
-        <Border Grid.Row="0" Grid.RowSpan="6" VerticalAlignment="Bottom" Background="{StaticResource AtrasoFondo}"
-                BorderBrush="{StaticResource Atraso}" BorderThickness="1" Padding="12,8"
-                Visibility="{Binding Error, Converter={StaticResource TextoAVisibilidad}}">
-            <TextBlock Text="{Binding Error}" Foreground="{StaticResource Atraso}" TextWrapping="Wrap" />
-        </Border>
+
     </Grid>
 </UserControl>

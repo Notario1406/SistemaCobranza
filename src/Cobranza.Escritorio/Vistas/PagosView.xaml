@@ -1,0 +1,50 @@
+<UserControl x:Class="Cobranza.Escritorio.Vistas.PagosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Cobranza.Escritorio.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PagosViewModel}">
+    <DockPanel Margin="24,20">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Ver ficha del cliente" Command="{Binding VerFichaCommand}" Margin="0,0,8,0" />
+                <Button Content="Anular pago" Command="{Binding AnularCommand}" Margin="0,0,8,0"
+                        Visibility="{Binding PuedeAnular, Converter={StaticResource BoolAVisibilidad}}" />
+                <Button Content="Registrar pago" Style="{StaticResource Primario}" Command="{Binding RegistrarCommand}"
+                        Visibility="{Binding PuedeCobrar, Converter={StaticResource BoolAVisibilidad}}" />
+            </StackPanel>
+            <TextBlock Text="Pagos" Style="{StaticResource Titulo}" />
+        </DockPanel>
+
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Pie}" Style="{StaticResource Secundario}" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Desde" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <DatePicker SelectedDate="{Binding Desde}" Width="125" />
+                <TextBlock Text="Hasta" VerticalAlignment="Center" Margin="12,0,6,0" />
+                <DatePicker SelectedDate="{Binding Hasta}" Width="125" />
+                <TextBlock Text="Buscar:" VerticalAlignment="Center" Margin="16,0,8,0" />
+                <TextBox Text="{Binding Busqueda, UpdateSourceTrigger=PropertyChanged}" Width="240" ToolTip="Recibo, cliente, cédula, factura o usuario" />
+                <CheckBox Content="Mostrar anulados" IsChecked="{Binding MostrarAnulados}" VerticalAlignment="Center" Margin="12,0,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Lista}" SelectedItem="{Binding Seleccionado}" RowStyle="{StaticResource FilaAnulable}">
+            <DataGrid.InputBindings>
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding VerFichaCommand}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha, StringFormat=dd/MM/yyyy HH:mm}" Width="120" />
+                <DataGridTextColumn Header="Recibo" Binding="{Binding Recibo}" Width="80" />
+                <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="2*" />
+                <DataGridTextColumn Header="Factura" Binding="{Binding Factura}" Width="140" />
+                <DataGridTextColumn Header="Cuotas" Binding="{Binding Cuotas}" Width="70" />
+                <DataGridTextColumn Header="Monto Gs." Binding="{Binding Monto}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+                <DataGridTextColumn Header="Forma" Binding="{Binding Metodo}" Width="100" />
+                <DataGridTextColumn Header="Cobró" Binding="{Binding Usuario}" Width="140" />
+                <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

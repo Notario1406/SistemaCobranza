@@ -6,24 +6,32 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Cobranza.Core.Formato;
 using Cobranza.Core.Reglas;
+using Cobranza.Core.Seguridad;
 using Cobranza.Datos.Servicios;
+using Cobranza.Escritorio.Infraestructura;
 
 namespace Cobranza.Escritorio.ViewModels;
 
 /// <summary>Pantalla "Cobros del día": a quién hay que cobrar hoy, mañana, en los próximos días y los atrasados.</summary>
-public partial class CobrosViewModel : ObservableObject
+public partial class CobrosViewModel : VistaBase
 {
     private readonly CobrosServicio _cobros;
+    private readonly Navegador _navegador;
     private readonly ObservableCollection<ClienteCobroFila> _clientes = [];
 
-    public CobrosViewModel(CobrosServicio cobros)
+    public CobrosViewModel(CobrosServicio cobros, Navegador navegador, Sesion sesion, Dialogos dialogos) : base(dialogos)
     {
         _cobros = cobros;
+        _navegador = navegador;
+        PuedeCobrar = sesion.Puede(Permiso.RegistrarPago);
+        PuedePrometer = sesion.Puede(Permiso.RegistrarPromesa);
         Clientes = CollectionViewSource.GetDefaultView(_clientes);
         Clientes.Filter = Filtrar;
     }
 
     public ICollectionView Clientes { get; }
+    public bool PuedeCobrar { get; }
+    public bool PuedePrometer { get; }
 
     public IReadOnlyList<ResumenGrupo> Resumen { get; private set; } = [];
 
@@ -49,8 +57,7 @@ public partial class CobrosViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Lineas), nameof(TituloDetalle))]
     public partial ClienteCobroFila? Seleccionado { get; set; }
 
-    [ObservableProperty] public partial bool Cargando { get; set; }
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty] public partial LineaCobroFila? LineaSeleccionada { get; set; }
     [ObservableProperty] public partial string PieDeTabla { get; set; } = "";
     [ObservableProperty] public partial bool SinResultados { get; set; }
 
@@ -64,50 +71,56 @@ public partial class CobrosViewModel : ObservableObject
     partial void OnGrupoFiltroChanged(GrupoCobro? value) => Refiltrar();
     partial void OnBusquedaChanged(string value) => Refiltrar();
 
-    [RelayCommand]
-    public async Task CargarAsync()
+    public override Task CargarAsync() => RecargarAsync(async () =>
     {
-        Cargando = true;
-        Error = null;
-        try
-        {
-            var hoy = DateOnly.FromDateTime(DateTime.Today);
-            var resultado = await _cobros.ObtenerAsync(hoy, DiasAdelante);
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var resultado = await _cobros.ObtenerAsync(hoy, DiasAdelante);
 
-            var idSeleccionado = Seleccionado?.ClienteId;
-            _clientes.Clear();
-            foreach (var c in resultado) _clientes.Add(new ClienteCobroFila(c));
+        var idSeleccionado = Seleccionado?.ClienteId;
+        _clientes.Clear();
+        foreach (var c in resultado) _clientes.Add(new ClienteCobroFila(c));
 
-            Resumen = Enum.GetValues<GrupoCobro>()
-                .Select(g => new ResumenGrupo(
-                    g,
-                    resultado.Count(c => c.Grupo == g),
-                    resultado.Where(c => c.Grupo == g).Sum(c => c.Total)))
-                .ToList();
-            OnPropertyChanged(nameof(Resumen));
+        Resumen = Enum.GetValues<GrupoCobro>()
+            .Select(g => new ResumenGrupo(
+                g,
+                resultado.Count(c => c.Grupo == g),
+                resultado.Where(c => c.Grupo == g).Sum(c => c.Total)))
+            .ToList();
+        OnPropertyChanged(nameof(Resumen));
 
-            Refiltrar();
-            Seleccionado = _clientes.FirstOrDefault(c => c.ClienteId == idSeleccionado);
-        }
-        catch (Exception ex)
-        {
-            Error = "No se pudieron cargar los cobros: " + ex.Message;
-        }
-        finally
-        {
-            Cargando = false;
-        }
-    }
+        Refiltrar();
+        Seleccionado = _clientes.FirstOrDefault(c => c.ClienteId == idSeleccionado);
+    });
+
+    [RelayCommand] private Task ActualizarAsync() => CargarAsync();
 
     [RelayCommand]
     private void FiltrarGrupo(GrupoCobro? grupo) => GrupoFiltro = GrupoFiltro == grupo ? null : grupo;
+
+    [RelayCommand]
+    private async Task CobrarAsync()
+    {
+        if (Seleccionado is null) { Dialogos.Aviso("Elija un cliente de la lista."); return; }
+        if (Dialogos.RegistrarPago(Seleccionado.ClienteId, LineaSeleccionada?.FacturaId ?? Seleccionado.Lineas[0].FacturaId))
+            await CargarAsync();
+    }
+
+    [RelayCommand]
+    private async Task PromesaAsync()
+    {
+        if (Seleccionado is null) { Dialogos.Aviso("Elija un cliente de la lista."); return; }
+        if (Dialogos.NuevaPromesa(Seleccionado.ClienteId, LineaSeleccionada?.CuotaId ?? Seleccionado.Lineas[0].CuotaId))
+            await CargarAsync();
+    }
+
+    [RelayCommand]
+    private Task VerFichaAsync() => Seleccionado is { } s ? _navegador.AbrirFichaAsync(s.ClienteId) : Task.CompletedTask;
 
     private bool Filtrar(object o)
     {
         var fila = (ClienteCobroFila)o;
         if (GrupoFiltro is { } g && fila.Grupo != g) return false;
-        if (string.IsNullOrWhiteSpace(Busqueda)) return true;
-        return fila.TextoBusqueda.Contains(Busqueda.Trim(), StringComparison.CurrentCultureIgnoreCase);
+        return Core.Reglas.Busqueda.Coincide(Busqueda, fila.Cliente, fila.Cedula, fila.Telefono, fila.Barrio, fila.Ciudad);
     }
 
     private void Refiltrar()
@@ -157,13 +170,13 @@ public sealed class ClienteCobroFila(ClienteACobrar c)
         }
     }
 
-    public string TextoBusqueda => $"{c.Cliente} {c.Cedula} {c.Barrio} {c.Ciudad} {c.Telefono}";
-
     public IReadOnlyList<LineaCobroFila> Lineas { get; } = c.Lineas.Select(l => new LineaCobroFila(l)).ToList();
 }
 
 public sealed class LineaCobroFila(LineaCobro l)
 {
+    public Guid CuotaId => l.Cuota.CuotaId;
+    public Guid FacturaId => l.Cuota.FacturaId;
     public string Factura => l.Cuota.NumeroFactura;
     public string Cuota => $"{l.Cuota.NumeroCuota} de {l.Cuota.CantidadCuotas}";
     public DateOnly Vencimiento => l.Cuota.Vencimiento;
