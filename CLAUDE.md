@@ -36,5 +36,6 @@ Claude Code lo lee al abrir el proyecto. Mantenerlo actualizado. **Este reposito
 - Pantallas: `Navegador` + DataTemplates en `MainWindow.xaml`; formularios con `FormularioBase` y `Dialogos`. Ojo: `WindowStartupLocation` no va en estilos de WPF (no es dependency property).
 - Auditoría: tabla `Auditoria`, solo se agregan registros. Cada servicio anota con `Auditor.Registrar(db, …)` antes de guardar (mismo SaveChanges). Toda acción nueva que cambie datos debe auditarse.
 - Copias: `CopiasServicio` (BACKUP a `C:\ProgramData\SistemaCobranza\Copias`, da permiso a `NT SERVICE\MSSQL$…`; si falla usa la carpeta de SQL Server), `CopiasAutomaticas` (cada 4 h y al cerrar, solo PC principal y nunca en demo). Restaurar: `docs/COPIAS.md`.
-- Falta: importar Excel (necesita las columnas del Excel de la tienda). Después: etapa 6 (instalación), 4 (sincronización) y 5 (app Android).
+- Instalación (etapa 6): `instalacion/armar-carpeta.ps1` → `salida/` (ignorada por git). Scripts en `instalacion/plantilla/Herramientas` (UTF-8 con BOM, PowerShell 5.1). La descarga de SQL Server pide permiso de administrador: la ejecuta el usuario. Pasos 2, 3 y 4 todavía no probados en una PC limpia.
+- Falta: importar Excel (necesita las columnas del Excel de la tienda). Después: etapa 4 (sincronización) y 5 (app Android).
 - La versión web anterior (React + PHP) queda en otra carpeta como referencia de pantallas y lógica; no se sube a este repositorio.

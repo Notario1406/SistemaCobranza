@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Carpeta de instalación armada (se genera con instalacion/armar-carpeta.ps1)
+salida/

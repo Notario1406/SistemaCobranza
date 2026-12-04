@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sistema de Cobranzas — Pasos de instalación</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; max-width: 820px; margin: 32px auto; padding: 0 20px; color: #1f2a36; line-height: 1.5; }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  h2 { font-size: 20px; margin-top: 36px; border-bottom: 2px solid #3e5c76; padding-bottom: 4px; }
+  h3 { font-size: 16px; margin-bottom: 4px; }
+  .sub { color: #5b6773; margin-top: 0; }
+  .paso { border: 1px solid #d5dde5; border-left: 5px solid #3e5c76; border-radius: 4px; padding: 10px 16px; margin: 14px 0; background: #f7f9fb; }
+  .ojo { border-left-color: #9a6400; background: #fff8ec; }
+  code, .archivo { background: #e6ecf2; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  td, th { border: 1px solid #d5dde5; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #e6ecf2; }
+  @media print { body { margin: 0; } .paso { break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<h1>Sistema de Cobranzas — Pasos de instalación</h1>
+<p class="sub">Todo lo necesario está en esta carpeta: no hace falta internet.</p>
+
+<h2>Qué hay en esta carpeta</h2>
+<table>
+  <tr><th>Archivo</th><th>Para qué sirve</th><th>Dónde</th></tr>
+  <tr><td class="archivo">1 - Revisar esta PC</td><td>Revisa si la PC sirve. No cambia nada.</td><td>Todas las PCs</td></tr>
+  <tr><td class="archivo">2 - Instalar SQL Server</td><td>Instala la base de datos.</td><td>Solo la PC principal</td></tr>
+  <tr><td class="archivo">3 - Instalar o actualizar el programa</td><td>Instala el programa y crea el acceso directo en el escritorio. También sirve para actualizarlo.</td><td>Todas las PCs</td></tr>
+  <tr><td class="archivo">4 - Habilitar PCs adicionales</td><td>Permite que otras PCs usen la base de datos.</td><td>En la PC principal, solo cuando se agrega otra PC</td></tr>
+</table>
+<p>Cada archivo se abre con <b>doble clic</b>. Si Windows pregunta <i>"¿Quiere permitir que esta aplicación haga cambios?"</i>, responda <b>Sí</b>.</p>
+
+<div class="paso ojo">
+  <h3>Antes de empezar: usuario administrador</h3>
+  Los pasos 2, 3 y 4 necesitan permiso de administrador de Windows (solo para instalar; después el programa se usa con cualquier usuario).
+  Para saber si su usuario es administrador: <b>Inicio → Configuración → Cuentas → Tu información</b>. Si debajo del nombre dice
+  <b>"Administrador"</b>, puede instalar. Si no, al abrir los pasos Windows pedirá la clave de un administrador
+  (el dueño de la PC o quien la configuró).
+</div>
+
+<h2>A. Instalar en la PC principal</h2>
+<p>La PC principal guarda todos los datos. Tiene que ser la que más tiempo está prendida (por ejemplo, la de caja).</p>
+
+<div class="paso">
+  <h3>Paso 1 — Revisar la PC</h3>
+  Abra <span class="archivo">1 - Revisar esta PC</span>. Todo tiene que decir <b>[OK]</b>.
+  <b>Anote el nombre de la PC</b> que aparece arriba: lo van a necesitar las otras PCs.
+</div>
+
+<div class="paso">
+  <h3>Paso 2 — Instalar SQL Server</h3>
+  Abra <span class="archivo">2 - Instalar SQL Server (solo PC principal)</span> y espere: tarda entre 5 y 15 minutos.
+  No cierre la ventana hasta que diga <b>[OK]</b>. Si pide reiniciar, reinicie la PC.
+</div>
+
+<div class="paso">
+  <h3>Paso 3 — Instalar el programa</h3>
+  Abra <span class="archivo">3 - Instalar o actualizar el programa</span>. Al terminar aparece en el escritorio el acceso directo
+  <b>Sistema de Cobranzas</b>.
+</div>
+
+<div class="paso">
+  <h3>Paso 4 — Primer uso</h3>
+  <ol>
+    <li>Abra <b>Sistema de Cobranzas</b> desde el escritorio.</li>
+    <li>Elija <b>"Esta PC es la principal (la base de datos está en esta PC)"</b> y <b>Guardar y continuar</b>.</li>
+    <li>Cree el <b>usuario administrador</b> del sistema (nombre, usuario y clave). Guarde bien esa clave.</li>
+    <li>Entre al sistema y vaya a <b>Configuración</b>:
+      <ul>
+        <li>Complete los datos del comercio (nombre, RUC, dirección, teléfono, logo).</li>
+        <li>En <b>Copias de seguridad</b>, elija una <b>carpeta extra</b> (pendrive, disco externo u OneDrive) y toque <b>Guardar configuración de copias</b>.</li>
+      </ul>
+    </li>
+    <li>En <b>Usuarios</b>, cree un usuario para cada persona que vaya a usar el sistema.</li>
+  </ol>
+</div>
+
+<h2>B. Agregar otra PC (cuando haga falta)</h2>
+<p>Las dos PCs tienen que estar en la misma red (el mismo router o wifi). La PC principal tiene que estar prendida.</p>
+
+<div class="paso">
+  <h3>En la PC principal</h3>
+  Abra <span class="archivo">4 - Habilitar PCs adicionales (en la PC principal)</span>. Pide elegir una clave
+  (mínimo 8 caracteres): <b>anótela</b>. Al final muestra los datos para la otra PC.
+</div>
+
+<div class="paso">
+  <h3>En la PC nueva</h3>
+  <ol>
+    <li>Abra <span class="archivo">1 - Revisar esta PC</span> y después <span class="archivo">3 - Instalar o actualizar el programa</span> (el paso 2 <b>no</b>).</li>
+    <li>Abra <b>Sistema de Cobranzas</b>, elija <b>"Esta PC se conecta a la PC principal por la red"</b> y complete:
+      <table>
+        <tr><td>Nombre de la PC principal</td><td>el que anotó en el paso 1 de la PC principal</td></tr>
+        <tr><td>Instancia de SQL Server</td><td><code>SQLEXPRESS</code></td></tr>
+        <tr><td>Usuario de SQL Server</td><td><code>cobranza_red</code></td></tr>
+        <tr><td>Clave de SQL Server</td><td>la que eligió en la PC principal</td></tr>
+      </table>
+    </li>
+    <li>Toque <b>Probar conexión</b> y, si sale bien, <b>Guardar y continuar</b>. Se entra con los mismos usuarios del sistema.</li>
+  </ol>
+</div>
+
+<h2>C. Actualizar el programa</h2>
+<p>Cuando haya una versión nueva: cierre el programa en <b>todas</b> las PCs y abra
+<span class="archivo">3 - Instalar o actualizar el programa</span> de la carpeta nueva en cada PC (primero en la principal).
+Los datos no se tocan: están en la base de datos.</p>
+
+<h2>D. Para practicar</h2>
+<p>En el menú Inicio está <b>Sistema de Cobranzas - Practica</b>: abre el sistema con datos inventados
+(usuario <code>admin</code>, clave <code>admin123</code>). Sirve para aprender sin tocar los datos reales.</p>
+
+<h2>Si algo no funciona</h2>
+<table>
+  <tr><th>Problema</th><th>Qué hacer</th></tr>
+  <tr><td>Windows no deja instalar / pide una clave</td><td>Hace falta la clave de un usuario administrador de la PC.</td></tr>
+  <tr><td>El paso 2 da error</td><td>Reinicie la PC y vuelva a abrir el paso 2. El detalle del error queda en
+    <code>C:\Program Files\Microsoft SQL Server\160\Setup Bootstrap\Log\Summary.txt</code>.</td></tr>
+  <tr><td>La PC adicional no se conecta</td><td>Revise que la PC principal esté prendida y en la misma red, que el nombre esté bien escrito
+    y que se haya hecho el paso 4 en la principal. Pruebe de nuevo con <b>Probar conexión</b>.</td></tr>
+  <tr><td>Se olvidó la clave del administrador del sistema</td><td>Otro usuario administrador puede cambiarla en <b>Usuarios</b>.</td></tr>
+  <tr><td>Hay que recuperar los datos de una copia</td><td>Vea <code>docs/COPIAS.md</code> en el proyecto o pida ayuda.</td></tr>
+</table>
+
+</body>
+</html>

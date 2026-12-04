@@ -1,4 +1,5 @@
 using System.Security.AccessControl;
+using System.Runtime.Versioning;
 using System.Security.Principal;
 using Cobranza.Core.Modelos;
 using Cobranza.Core.Reglas;
@@ -126,10 +127,13 @@ public sealed class CopiasServicio(IDbContextFactory<CobranzaDbContext> fabrica,
         await db.SaveChangesAsync(ct);
     }
 
-    private static async Task RespaldarAsync(CobranzaDbContext db, string nombreBase, string archivo, CancellationToken ct) =>
-        await db.Database.ExecuteSqlRawAsync(
-            $"BACKUP DATABASE [{nombreBase.Replace("]", "]]")}] TO DISK = {{0}} WITH INIT, CHECKSUM, NAME = 'Sistema de Cobranzas'",
-            [archivo], ct);
+    private static async Task RespaldarAsync(CobranzaDbContext db, string nombreBase, string archivo, CancellationToken ct)
+    {
+        // El nombre de la base no puede ir como parámetro en BACKUP: va entre corchetes y escapado.
+        // Viene de la configuración del programa, no de lo que escribe el usuario. El archivo sí va como parámetro.
+        var orden = "BACKUP DATABASE [" + nombreBase.Replace("]", "]]") + "] TO DISK = {0} WITH INIT, CHECKSUM, NAME = 'Sistema de Cobranzas'";
+        await db.Database.ExecuteSqlRawAsync(orden, [archivo], ct);
+    }
 
     /// <summary>
     /// Crea la carpeta y le da permiso de escritura a la cuenta del servicio de SQL Server
@@ -139,9 +143,15 @@ public sealed class CopiasServicio(IDbContextFactory<CobranzaDbContext> fabrica,
     {
         var carpeta = Directory.CreateDirectory(Carpeta);
         if (!OperatingSystem.IsWindows()) return;
+        var servicio = await db.Database.SqlQueryRaw<string>("SELECT CAST(@@SERVICENAME AS nvarchar(200)) AS [Value]").SingleAsync(ct);
+        DarPermisoASqlServer(carpeta, servicio);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void DarPermisoASqlServer(DirectoryInfo carpeta, string servicio)
+    {
         try
         {
-            var servicio = await db.Database.SqlQueryRaw<string>("SELECT CAST(@@SERVICENAME AS nvarchar(200)) AS [Value]").SingleAsync(ct);
             var cuenta = servicio.Equals("MSSQLSERVER", StringComparison.OrdinalIgnoreCase)
                 ? @"NT SERVICE\MSSQLSERVER"
                 : $@"NT SERVICE\MSSQL${servicio}";

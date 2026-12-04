@@ -60,7 +60,20 @@ Sin `--demo` usa la base real `Cobranza`. La primera vez pregunta dónde está l
 - [x] **Etapa 3**: cierre de caja con aviso de recibos faltantes, reportes en PDF y Excel, usuarios y roles, configuración, auditoría (quién hizo qué y desde qué PC) y copias de seguridad automáticas ([docs/COPIAS.md](docs/COPIAS.md)).
 - [ ] Etapa 4: clientes por cobrador y servicio de sincronización (ASP.NET Core).
 - [ ] Etapa 5: app Android del cobrador (.NET MAUI, funciona sin internet).
-- [ ] Etapa 6: instalador.
+- [x] **Etapa 6**: carpeta de instalación sin internet (SQL Server Express + programa con .NET incluido), con pasos de doble clic y guía. Ver [Instalación](#instalación).
+
+## Instalación
+
+`instalacion/armar-carpeta.ps1` arma `salida/SistemaCobranza_Instalacion`, una carpeta para llevar en un pendrive:
+
+- **Programa:** publicado *self-contained* (`win-x64`). Las PCs no necesitan instalar .NET.
+- **SQL Server 2022 Express:** el instalador completo, para instalar sin internet y sin preguntas. Deja la autenticación mixta, TCP activado y los usuarios de Windows de la PC como administradores de la instancia.
+- **Pasos con doble clic:**
+  1. Revisar la PC.
+  2. Instalar SQL Server (solo en la PC principal).
+  3. Instalar o actualizar el programa, con accesos directos.
+  4. Habilitar PCs adicionales: abre el firewall solo para la red local y crea el usuario de SQL `cobranza_red`.
+- **Guía:** `LEEME - Pasos de instalacion.html`.
 
 ## Licencia
 
