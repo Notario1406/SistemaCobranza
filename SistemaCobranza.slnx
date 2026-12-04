@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cobranza.Core/Cobranza.Core.csproj" />
+    <Project Path="src/Cobranza.Datos/Cobranza.Datos.csproj" />
+    <Project Path="src/Cobranza.Escritorio/Cobranza.Escritorio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cobranza.Pruebas/Cobranza.Pruebas.csproj" />
+  </Folder>
+</Solution>

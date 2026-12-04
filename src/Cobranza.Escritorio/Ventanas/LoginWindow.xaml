@@ -1,0 +1,41 @@
+<Window x:Class="Cobranza.Escritorio.Ventanas.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Cobranza.Escritorio.ViewModels"
+        xmlns:local="clr-namespace:Cobranza.Escritorio"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:LoginViewModel}"
+        Title="Iniciar sesión — Sistema de Cobranzas" Style="{StaticResource Ventana}"
+        Width="400" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <local:TextoAVisibilidadConverter x:Key="TextoAVisibilidad" />
+    </Window.Resources>
+    <Border Background="{StaticResource Superficie}" Margin="16" Padding="24" BorderBrush="{StaticResource Borde}" BorderThickness="1">
+        <StackPanel>
+            <TextBlock Text="Sistema de Cobranzas" Style="{StaticResource Titulo}" />
+            <TextBlock Text="Ingrese su usuario y clave" Style="{StaticResource Secundario}" Margin="0,2,0,20" />
+
+            <TextBlock Text="Usuario" Style="{StaticResource Etiqueta}" />
+            <TextBox x:Name="TxtUsuario" Text="{Binding NombreUsuario, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" />
+
+            <TextBlock Text="Clave" Style="{StaticResource Etiqueta}" />
+            <PasswordBox x:Name="TxtClave" PasswordChanged="TxtClave_PasswordChanged" Margin="0,0,0,16" />
+
+            <TextBlock Text="{Binding Error}" Foreground="{StaticResource Atraso}" TextWrapping="Wrap" Margin="0,0,0,12"
+                       Visibility="{Binding Error, Converter={StaticResource TextoAVisibilidad}}" />
+
+            <Button Content="Ingresar" Style="{StaticResource Primario}" Command="{Binding IniciarSesionCommand}" IsDefault="True" Padding="14,8" />
+
+            <TextBlock Text="{Binding AyudaDemo}" Style="{StaticResource Secundario}" FontSize="12" TextWrapping="Wrap" Margin="0,16,0,0">
+                <TextBlock.Visibility>
+                    <Binding Path="ModoDemo">
+                        <Binding.Converter>
+                            <BooleanToVisibilityConverter />
+                        </Binding.Converter>
+                    </Binding>
+                </TextBlock.Visibility>
+            </TextBlock>
+        </StackPanel>
+    </Border>
+</Window>

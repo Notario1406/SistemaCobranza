@@ -1,0 +1,35 @@
+# Sistema de Cobranzas (versión de escritorio): contexto del proyecto
+
+Claude Code lo lee al abrir el proyecto. Mantenerlo actualizado. **Este repositorio es público (portafolio): no escribir acá precios, datos de la tienda ni contraseñas.**
+
+## Quién y para qué
+- El dueño del proyecto está aprendiendo C#/.NET (hace el curso "Aprende C# y .NET 10 creando proyectos reales"). Explicar paso a paso, en español (Paraguay), con comandos exactos. Prefiere avanzar con todo junto.
+- Objetivo: sistema real para la tienda donde trabaja el autor (hoy cobran con Excel) **y** proyecto de portafolio en GitHub para conseguir trabajo como desarrollador .NET.
+- Nada de la tienda escrito en el código: nombre, logo y datos de la empresa son configurables (tabla `Empresa`).
+- Calidad de portafolio: código por capas, MVVM, pruebas de las reglas, commits chicos y claros, README con capturas.
+
+## Reglas del negocio (confirmadas)
+- Sin límite de crédito. Crédito = factura: solo N° de comprobante, sin productos; el monto ya es el precio a crédito (sin interés).
+- Entrega inicial opcional. Frecuencia: semanal, quincenal (15 días) o mensual. El cliente elige la fecha de la 1ª cuota.
+- Cuotas redondeadas a miles de Gs.; la diferencia va a la última. Meses cortos: 31/01 → 28/02 → 31/03 (se calcula siempre desde la 1ª fecha).
+- Si el cliente compra más → otra factura con sus propias cuotas.
+- Recibos a mano (talonario): se guarda el N°, no se repite entre pagos vigentes, el cierre de caja avisa huecos.
+- Pagos y facturas no se borran: se **anulan** con motivo. Factura solo anulable sin pagos vigentes.
+- Promesa de pago vigente: en Cobros del día manda la fecha prometida; si pasa sin pago → "promesa incumplida".
+- Roles: administrador, supervisor, cobrador, caja, solo lectura (`src/Cobranza.Core/Seguridad/Permisos.cs`).
+
+## Entorno de la tienda
+- Windows 11. **Hoy 1 PC, probablemente 2 después; el sistema admite cualquier cantidad.** La base está en la PC principal; las demás se conectan por la red local (`conexion.json` en `C:\ProgramData\SistemaCobranza`).
+- 1 cobrador con celular Android (el sistema admite varios). Sin depender de internet.
+
+## Técnico
+- .NET 10, WPF, EF Core **10.0.x** (no usar 11: es para .NET 11), SQL Server 2022 Express instancia `.\SQLEXPRESS`.
+- Montos en `long` (guaraníes, sin decimales). Fechas de vencimiento en `DateOnly`.
+- Migraciones: `dotnet ef migrations add Nombre -p src/Cobranza.Datos -o Migraciones` (herramienta local en `dotnet-tools.json`; correr `dotnet tool restore` la primera vez). El programa aplica las migraciones solo al iniciar.
+- Modo demo: `dotnet run --project src/Cobranza.Escritorio -- --demo` → base `CobranzaDemo`, usuario admin / admin123. Para regenerarla: borrar la base `CobranzaDemo`.
+- Plan completo y etapas: `docs/PLAN.md`.
+
+## Estado (diciembre 2026)
+- Etapa 1 terminada: solución, base, login, primer uso, conexión configurable (PC principal / adicional), Cobros del día, 51 pruebas.
+- Siguiente: etapa 2 (clientes, facturas con plan de cuotas, pagos, anulaciones, promesas, importar Excel).
+- La versión web anterior (React + PHP) queda en otra carpeta como referencia de pantallas y lógica; no se sube a este repositorio.

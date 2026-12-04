@@ -1,0 +1,59 @@
+﻿<Window x:Class="Cobranza.Escritorio.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Cobranza.Escritorio.ViewModels"
+        xmlns:vistas="clr-namespace:Cobranza.Escritorio.Vistas"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PrincipalViewModel}"
+        Title="{Binding NombreEmpresa, StringFormat={}{0} — Sistema de Cobranzas}"
+        Style="{StaticResource Ventana}" Width="1280" Height="800" MinWidth="1000" MinHeight="600"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized">
+    <DockPanel>
+        <!-- Menú lateral -->
+        <Border DockPanel.Dock="Left" Width="210" Background="#22313F">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="18,20,18,24">
+                    <TextBlock Text="{Binding NombreEmpresa}" Foreground="White" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="Sistema de Cobranzas" Foreground="#9FB0C1" FontSize="12" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="18,0,18,18">
+                    <Border Background="#9A6400" CornerRadius="2" Padding="6,2" HorizontalAlignment="Left" Margin="0,0,0,10">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ModoDemo}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="MODO DEMOSTRACIÓN" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                    </Border>
+                    <TextBlock Text="{Binding Usuario}" Foreground="White" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Rol}" Foreground="#9FB0C1" FontSize="12" />
+                    <Button Content="Cerrar sesión" Command="{Binding CerrarSesionCommand}" Margin="0,10,0,0" HorizontalAlignment="Left" Padding="10,4" />
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Secciones}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:SeccionMenu">
+                            <Button Style="{StaticResource Menu}" Content="{Binding Nombre}" IsEnabled="{Binding Disponible}"
+                                    ToolTip="{Binding Ayuda}" ToolTipService.ShowOnDisabled="True" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+
+        <!-- Barra de estado -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource Superficie}" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="12,4">
+            <TextBlock Text="{Binding Conexion}" Style="{StaticResource Secundario}" FontSize="12" />
+        </Border>
+
+        <!-- Contenido -->
+        <vistas:CobrosView DataContext="{Binding Cobros}" />
+    </DockPanel>
+</Window>

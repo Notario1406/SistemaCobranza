@@ -1,0 +1,163 @@
+﻿<UserControl x:Class="Cobranza.Escritorio.Vistas.CobrosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Cobranza.Escritorio.ViewModels"
+             xmlns:reglas="clr-namespace:Cobranza.Core.Reglas;assembly=Cobranza.Core"
+             xmlns:local="clr-namespace:Cobranza.Escritorio"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:CobrosViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="700">
+    <UserControl.Resources>
+        <local:IgualesConverter x:Key="Iguales" />
+        <local:TextoAVisibilidadConverter x:Key="TextoAVisibilidad" />
+
+        <!-- Color de la fila según el estado: rojo apagado = atrasado, ámbar = hoy -->
+        <Style x:Key="FilaPorGrupo" TargetType="DataGridRow">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Grupo}" Value="{x:Static reglas:GrupoCobro.Atrasado}">
+                    <Setter Property="Foreground" Value="{StaticResource Atraso}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Grupo}" Value="{x:Static reglas:GrupoCobro.Hoy}">
+                    <Setter Property="Background" Value="{StaticResource HoyFondo}" />
+                    <Setter Property="Foreground" Value="{StaticResource Hoy}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="3*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" />
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Mostrar los próximos" VerticalAlignment="Center" Style="{StaticResource Secundario}" Margin="0,0,8,0" />
+                <ComboBox ItemsSource="{Binding Source={x:Static vm:CobrosViewModel.Rangos}}" SelectedItem="{Binding DiasAdelante}"
+                          ItemStringFormat="{}{0} días" Width="90" VerticalContentAlignment="Center" />
+                <Button Content="Actualizar" Command="{Binding CargarCommand}" Margin="8,0,0,0" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Cobros del día" Style="{StaticResource Titulo}" />
+                <TextBlock Text="{Binding FechaHoy}" Style="{StaticResource Secundario}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Resumen por grupo (clic para filtrar) -->
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding Resumen}" Margin="0,0,0,12">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:ResumenGrupo">
+                    <Button Command="{Binding DataContext.FiltrarGrupoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Grupo}" Margin="0,0,8,0" Padding="14,10" HorizontalContentAlignment="Stretch"
+                            ToolTip="Clic para mostrar solo este grupo; otro clic para ver todos">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Style.Triggers>
+                                    <DataTrigger Value="True">
+                                        <DataTrigger.Binding>
+                                            <MultiBinding Converter="{StaticResource Iguales}">
+                                                <Binding Path="Grupo" />
+                                                <Binding Path="DataContext.GrupoFiltro" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                            </MultiBinding>
+                                        </DataTrigger.Binding>
+                                        <Setter Property="BorderBrush" Value="{StaticResource Acento}" />
+                                        <Setter Property="BorderThickness" Value="2" />
+                                        <Setter Property="Background" Value="{StaticResource AcentoSuave}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding Nombre}" Style="{StaticResource Secundario}" />
+                            <TextBlock Text="{Binding TextoClientes}" FontSize="18" FontWeight="SemiBold" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding TextoTotal}" Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Búsqueda -->
+        <DockPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding PieDeTabla}" Style="{StaticResource Secundario}" VerticalAlignment="Center" />
+            <TextBlock DockPanel.Dock="Left" Text="Buscar:" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox Text="{Binding Busqueda, UpdateSourceTrigger=PropertyChanged}" Width="320" HorizontalAlignment="Left"
+                     ToolTip="Nombre, cédula, barrio, ciudad o teléfono" />
+        </DockPanel>
+
+        <!-- Clientes a cobrar -->
+        <Grid Grid.Row="3">
+            <DataGrid ItemsSource="{Binding Clientes}" SelectedItem="{Binding Seleccionado}" RowStyle="{StaticResource FilaPorGrupo}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente}" Width="2*" />
+                    <DataGridTextColumn Header="C.I." Binding="{Binding Cedula}" Width="90" />
+                    <DataGridTextColumn Header="Teléfono" Binding="{Binding Telefono}" Width="110" />
+                    <DataGridTextColumn Header="Barrio" Binding="{Binding Barrio}" Width="*" />
+                    <DataGridTextColumn Header="Ciudad" Binding="{Binding Ciudad}" Width="*" />
+                    <DataGridTextColumn Header="Cuotas" Binding="{Binding CantidadCuotas}" Width="60" />
+                    <DataGridTextColumn Header="Total Gs." Binding="{Binding TotalTexto}" Width="100" ElementStyle="{StaticResource CeldaMonto}" SortMemberPath="Total" />
+                    <DataGridTextColumn Header="Situación" Binding="{Binding Situacion}" Width="1.6*" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="No hay cobros para este filtro." HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Secundario}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SinResultados}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <TextBlock Grid.Row="4" Text="{Binding TituloDetalle}" FontWeight="SemiBold" Margin="0,16,0,8" />
+
+        <!-- Cuotas del cliente seleccionado -->
+        <DataGrid Grid.Row="5" ItemsSource="{Binding Lineas}" RowStyle="{StaticResource FilaPorGrupo}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Factura" Binding="{Binding Factura}" Width="140" />
+                <DataGridTextColumn Header="Cuota" Binding="{Binding Cuota}" Width="80" />
+                <DataGridTextColumn Header="Vencimiento" Binding="{Binding Vencimiento, StringFormat=dd/MM/yyyy}" Width="100" />
+                <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="*" />
+                <DataGridTextColumn Header="Promesa de pago" Binding="{Binding Promesa}" Width="1.4*">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PorPromesa}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Promesa}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding PromesaIncumplida}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Atraso}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Saldo Gs." Binding="{Binding SaldoTexto}" Width="100" ElementStyle="{StaticResource CeldaMonto}" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Error -->
+        <Border Grid.Row="0" Grid.RowSpan="6" VerticalAlignment="Bottom" Background="{StaticResource AtrasoFondo}"
+                BorderBrush="{StaticResource Atraso}" BorderThickness="1" Padding="12,8"
+                Visibility="{Binding Error, Converter={StaticResource TextoAVisibilidad}}">
+            <TextBlock Text="{Binding Error}" Foreground="{StaticResource Atraso}" TextWrapping="Wrap" />
+        </Border>
+    </Grid>
+</UserControl>

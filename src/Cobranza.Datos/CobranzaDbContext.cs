@@ -1,0 +1,96 @@
+﻿using Cobranza.Core.Modelos;
+using Microsoft.EntityFrameworkCore;
+
+namespace Cobranza.Datos;
+
+public class CobranzaDbContext(DbContextOptions<CobranzaDbContext> options) : DbContext(options)
+{
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Factura> Facturas => Set<Factura>();
+    public DbSet<Cuota> Cuotas => Set<Cuota>();
+    public DbSet<Pago> Pagos => Set<Pago>();
+    public DbSet<Promesa> Promesas => Set<Promesa>();
+    public DbSet<Empresa> Empresa => Set<Empresa>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder builder)
+    {
+        // Textos: por defecto 200 caracteres en vez de nvarchar(max).
+        builder.Properties<string>().HaveMaxLength(200);
+        // Los enums se guardan como texto para que la base se pueda leer sin el programa.
+        builder.Properties<Rol>().HaveConversion<string>().HaveMaxLength(20);
+        builder.Properties<Frecuencia>().HaveConversion<string>().HaveMaxLength(20);
+        builder.Properties<EstadoCliente>().HaveConversion<string>().HaveMaxLength(20);
+        builder.Properties<MetodoPago>().HaveConversion<string>().HaveMaxLength(20);
+    }
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Usuario>(e =>
+        {
+            e.Property(u => u.NombreUsuario).HasMaxLength(50);
+            e.HasIndex(u => u.NombreUsuario).IsUnique();
+            e.Property(u => u.ClaveHash).HasMaxLength(200);
+        });
+
+        b.Entity<Cliente>(e =>
+        {
+            e.Property(c => c.Cedula).HasMaxLength(20);
+            e.HasIndex(c => c.Cedula).IsUnique();
+            e.HasIndex(c => new { c.Apellido, c.Nombre });
+            e.Property(c => c.UbicacionUrl).HasMaxLength(500);
+            e.Property(c => c.Referencia).HasMaxLength(500);
+            e.HasOne(c => c.Cobrador).WithMany().HasForeignKey(c => c.CobradorId).OnDelete(DeleteBehavior.Restrict);
+            e.Ignore(c => c.NombreCompleto);
+        });
+
+        b.Entity<Factura>(e =>
+        {
+            e.Property(f => f.Numero).HasMaxLength(30);
+            // El N° no se repite entre facturas vigentes; una anulada se puede volver a cargar bien.
+            e.HasIndex(f => f.Numero).IsUnique().HasFilter("[AnuladaEn] IS NULL");
+            e.Property(f => f.Observaciones).HasMaxLength(1000);
+            e.Property(f => f.MotivoAnulacion).HasMaxLength(500);
+            e.HasOne(f => f.Cliente).WithMany(c => c.Facturas).HasForeignKey(f => f.ClienteId).OnDelete(DeleteBehavior.Restrict);
+            e.Ignore(f => f.MontoFinanciado);
+            e.Ignore(f => f.EstaAnulada);
+        });
+
+        b.Entity<Cuota>(e =>
+        {
+            e.HasOne(c => c.Factura).WithMany(f => f.Cuotas).HasForeignKey(c => c.FacturaId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(c => new { c.FacturaId, c.Numero }).IsUnique();
+            e.HasIndex(c => c.Vencimiento);
+            e.Ignore(c => c.Saldo);
+            e.Ignore(c => c.EstaPagada);
+        });
+
+        b.Entity<Pago>(e =>
+        {
+            e.Property(p => p.NumeroRecibo).HasMaxLength(30);
+            // El N° de recibo no se repite entre pagos vigentes.
+            e.HasIndex(p => p.NumeroRecibo).IsUnique().HasFilter("[NumeroRecibo] IS NOT NULL AND [AnuladoEn] IS NULL");
+            e.HasIndex(p => p.Fecha);
+            e.HasIndex(p => p.ClienteId);
+            e.Property(p => p.Observaciones).HasMaxLength(1000);
+            e.Property(p => p.MotivoAnulacion).HasMaxLength(500);
+            e.HasOne(p => p.Cuota).WithMany().HasForeignKey(p => p.CuotaId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Cliente>().WithMany().HasForeignKey(p => p.ClienteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Factura>().WithMany().HasForeignKey(p => p.FacturaId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(p => p.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+            e.Ignore(p => p.EstaAnulado);
+        });
+
+        b.Entity<Promesa>(e =>
+        {
+            e.HasOne(p => p.Cuota).WithMany(c => c.Promesas).HasForeignKey(p => p.CuotaId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(p => p.Nota).HasMaxLength(500);
+        });
+
+        b.Entity<Empresa>(e =>
+        {
+            e.ToTable("Empresa");
+            e.Property(x => x.Id).ValueGeneratedNever();
+        });
+    }
+}
