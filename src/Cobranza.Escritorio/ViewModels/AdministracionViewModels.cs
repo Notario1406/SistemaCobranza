@@ -202,7 +202,8 @@ public sealed class UsuarioFila(Usuario u)
 
 // ───────────────────────────── Configuración ─────────────────────────────
 
-public partial class ConfiguracionViewModel(EmpresaServicio empresa, Sesion sesion, Dialogos dialogos) : VistaBase(dialogos)
+public partial class ConfiguracionViewModel(
+    EmpresaServicio empresa, CopiasServicio copias, CopiasAutomaticas automaticas, Sesion sesion, Dialogos dialogos) : VistaBase(dialogos)
 {
     [ObservableProperty] public partial string Nombre { get; set; } = "";
     [ObservableProperty] public partial string Ruc { get; set; } = "";
@@ -210,6 +211,22 @@ public partial class ConfiguracionViewModel(EmpresaServicio empresa, Sesion sesi
     [ObservableProperty] public partial string Telefono { get; set; } = "";
     [ObservableProperty] public partial byte[]? Logo { get; set; }
     [ObservableProperty] public partial BitmapImage? LogoImagen { get; set; }
+
+    // Copias de seguridad
+    [ObservableProperty] public partial bool CopiasActivas { get; set; }
+    [ObservableProperty] public partial string DiasCopias { get; set; } = "";
+    [ObservableProperty] public partial string CarpetaExtra { get; set; } = "";
+    [ObservableProperty] public partial string UltimaCopia { get; set; } = "";
+    [ObservableProperty] public partial string ErrorCopia { get; set; } = "";
+    [ObservableProperty] public partial bool HaciendoCopia { get; set; }
+
+    public bool EsPcPrincipal => sesion.Conexion.EsPcPrincipal;
+    public string CarpetaCopias => CopiasServicio.Carpeta;
+    public string ExplicacionCopias => sesion.ModoDemo
+        ? "En modo demostración no se hacen copias automáticas."
+        : EsPcPrincipal
+            ? $"Con el programa abierto se hace una copia cada {Core.Reglas.CopiasDeSeguridad.Intervalo.TotalHours:0} horas y otra al cerrarlo. Se guardan en {CopiasServicio.Carpeta}."
+            : "Las copias automáticas las hace la PC principal. Desde esta PC se puede hacer una copia manual.";
 
     public event Action? EmpresaCambiada;
 
@@ -227,7 +244,44 @@ public partial class ConfiguracionViewModel(EmpresaServicio empresa, Sesion sesi
         Direccion = e.Direccion ?? "";
         Telefono = e.Telefono ?? "";
         Logo = e.Logo;
+        MostrarCopias(e);
     });
+
+    private void MostrarCopias(Empresa e)
+    {
+        CopiasActivas = e.CopiasAutomaticas;
+        DiasCopias = e.DiasCopias.ToString();
+        CarpetaExtra = e.CarpetaCopiaExtra ?? "";
+        UltimaCopia = e.UltimaCopiaEn is { } fecha
+            ? $"Última copia: {fecha:dd/MM/yyyy HH:mm} · {e.UltimaCopiaArchivo}"
+            : "Todavía no se hizo ninguna copia.";
+        ErrorCopia = e.UltimoErrorCopia ?? "";
+    }
+
+    [RelayCommand]
+    private Task GuardarCopiasAsync() => IntentarAsync(async () =>
+    {
+        if (!int.TryParse(DiasCopias, out var dias)) throw new ErrorDeNegocio("Escriba la cantidad de días (un número).");
+        await copias.ConfigurarAsync(CopiasActivas, dias, CarpetaExtra);
+        Dialogos.Info("Configuración de copias guardada.");
+        await automaticas.MostrarEstadoAsync();
+    });
+
+    [RelayCommand]
+    private void ElegirCarpetaExtra()
+    {
+        if (Dialogos.ElegirCarpeta("Carpeta extra para las copias (pendrive, disco externo u OneDrive)") is { } carpeta)
+            CarpetaExtra = carpeta;
+    }
+
+    [RelayCommand] private void QuitarCarpetaExtra() => CarpetaExtra = "";
+
+    [RelayCommand]
+    private void AbrirCarpetaCopias()
+    {
+        if (Directory.Exists(CopiasServicio.Carpeta)) Dialogos.AbrirArchivo(CopiasServicio.Carpeta);
+        else Dialogos.Aviso("Todavía no hay copias en esta PC.");
+    }
 
     [RelayCommand]
     private Task GuardarAsync() => IntentarAsync(async () =>
@@ -249,11 +303,26 @@ public partial class ConfiguracionViewModel(EmpresaServicio empresa, Sesion sesi
     [RelayCommand] private void QuitarLogo() => Logo = null;
 
     [RelayCommand]
-    private Task CopiaDeSeguridadAsync() => IntentarAsync(async () =>
+    private async Task CopiaDeSeguridadAsync()
     {
-        var archivo = await empresa.CopiaDeSeguridadAsync();
-        Dialogos.Info($"Copia de seguridad hecha.\n\nArchivo (en la PC principal):\n{archivo}\n\nConviene copiarlo también a un pendrive o a la nube.");
-    });
+        HaciendoCopia = true;
+        try
+        {
+            await IntentarAsync(async () =>
+            {
+                var r = await copias.HacerAsync(automatica: false);
+                var tamanio = r.Bytes is { } b ? $" ({Core.Reglas.CopiasDeSeguridad.Tamanio(b)})" : "";
+                var avisos = r.Avisos.Count > 0 ? "\n\nAtención: " + string.Join("\n", r.Avisos) : "";
+                Dialogos.Info($"Copia de seguridad hecha{tamanio}.\n\nArchivo (en la PC principal):\n{r.Archivo}{avisos}");
+            });
+        }
+        finally
+        {
+            HaciendoCopia = false;
+            MostrarCopias(await empresa.ObtenerAsync());
+            await automaticas.MostrarEstadoAsync();
+        }
+    }
 
     [RelayCommand]
     private void CambiarConexion()
@@ -279,4 +348,77 @@ public partial class ConfiguracionViewModel(EmpresaServicio empresa, Sesion sesi
         imagen.Freeze();
         return imagen;
     }
+}
+
+// ───────────────────────────── Auditoría ─────────────────────────────
+
+public partial class AuditoriaViewModel(AuditoriaServicio auditoria, EmpresaServicio empresa, Dialogos dialogos)
+    : ListadoBase<AuditoriaFila>(dialogos)
+{
+    private const string TodosLosUsuarios = "Todos los usuarios";
+
+    /// <summary>0 = todas las acciones; si no, el número de <see cref="AccionAuditoria"/>.</summary>
+    public static IReadOnlyList<Opcion<int>> Acciones { get; } =
+        [new(0, "Todas las acciones"), .. Enum.GetValues<AccionAuditoria>().Select(a => new Opcion<int>((int)a, Core.Modelos.Acciones.Nombre(a)))];
+
+    [ObservableProperty] public partial DateTime? Desde { get; set; } = DateTime.Today.AddDays(-7);
+    [ObservableProperty] public partial DateTime? Hasta { get; set; } = DateTime.Today;
+    [ObservableProperty] public partial IReadOnlyList<string> Usuarios { get; set; } = [TodosLosUsuarios];
+    [ObservableProperty] public partial string Usuario { get; set; } = TodosLosUsuarios;
+    [ObservableProperty] public partial int Accion { get; set; }
+
+    partial void OnDesdeChanged(DateTime? value) => _ = CargarAsync();
+    partial void OnHastaChanged(DateTime? value) => _ = CargarAsync();
+    partial void OnUsuarioChanged(string value) => Refrescar();
+    partial void OnAccionChanged(int value) => Refrescar();
+
+    public override Task CargarAsync() => RecargarAsync(async () =>
+    {
+        if (Desde is null || Hasta is null) return;
+        var registros = await auditoria.ListarAsync(DateOnly.FromDateTime(Desde.Value), DateOnly.FromDateTime(Hasta.Value));
+        var elegido = Usuario;
+        Usuarios = [TodosLosUsuarios, .. registros.Select(r => r.Usuario).Distinct().Order()];
+        Usuario = Usuarios.Contains(elegido) ? elegido : TodosLosUsuarios;
+        Reemplazar(registros.Select(r => new AuditoriaFila(r)));
+    });
+
+    protected override bool Filtrar(AuditoriaFila f) =>
+        (Usuario == TodosLosUsuarios || f.Usuario == Usuario) &&
+        (Accion == 0 || (int)f.Datos.Accion == Accion) &&
+        Core.Reglas.Busqueda.Coincide(Busqueda, f.Usuario, f.Equipo, f.Accion, f.Detalle);
+
+    protected override string ArmarPie(IReadOnlyList<AuditoriaFila> v) =>
+        $"{v.Count} registros" + (Filas.Count >= AuditoriaServicio.Maximo ? $" · se muestran los últimos {AuditoriaServicio.Maximo:N0}: acorte las fechas" : "");
+
+    [RelayCommand] private Task ExportarExcelAsync() => ExportarAsync("xlsx");
+    [RelayCommand] private Task ExportarPdfAsync() => ExportarAsync("pdf");
+
+    private Task ExportarAsync(string tipo) => IntentarAsync(async () =>
+    {
+        var visibles = Lista.Cast<AuditoriaFila>().ToList();
+        if (visibles.Count == 0) { Dialogos.Aviso("No hay registros para exportar."); return; }
+        var reporte = new Reporte(
+            "Auditoría",
+            $"Del {Desde:dd/MM/yyyy} al {Hasta:dd/MM/yyyy}" + (Usuario != TodosLosUsuarios ? $" · {Usuario}" : ""),
+            [new("Fecha y hora", Ancho: 1.3), new("Usuario", Ancho: 1.3), new("PC"), new("Acción", Ancho: 1.3), new("Detalle", Ancho: 5)],
+            visibles.Select(f => new object?[] { f.Fecha.ToString("dd/MM/yyyy HH:mm"), f.Usuario, f.Equipo, f.Accion, f.Detalle }).ToList());
+        var ruta = Dialogos.ElegirDondeGuardar($"Auditoría {DateTime.Today:yyyy-MM-dd}.{tipo}", tipo == "pdf" ? "PDF|*.pdf" : "Excel|*.xlsx");
+        if (ruta is null) return;
+        var nombre = (await empresa.ObtenerAsync()).Nombre;
+        if (tipo == "pdf") Exportador.Pdf(reporte, nombre, ruta);
+        else Exportador.Excel(reporte, nombre, ruta);
+        Dialogos.AbrirArchivo(ruta);
+    });
+}
+
+public sealed class AuditoriaFila(RegistroAuditoria r)
+{
+    public RegistroAuditoria Datos => r;
+    public DateTime Fecha => r.Fecha;
+    public string Usuario => r.Usuario;
+    public string Equipo => r.Equipo;
+    public string Accion => Acciones.Nombre(r.Accion);
+    public string Detalle => r.Detalle;
+    /// <summary>Anulaciones, ingresos fallidos, cambios de usuarios y copias fallidas se resaltan.</summary>
+    public bool Delicada => Acciones.EsDelicada(r.Accion);
 }

@@ -66,3 +66,8 @@ public partial class ReportesView : UserControl
         e.Column.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
     }
 }
+
+public partial class AuditoriaView : UserControl
+{
+    public AuditoriaView() => InitializeComponent();
+}

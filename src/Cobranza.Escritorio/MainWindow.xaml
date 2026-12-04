@@ -1,4 +1,4 @@
-﻿<Window x:Class="Cobranza.Escritorio.MainWindow"
+<Window x:Class="Cobranza.Escritorio.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -21,6 +21,7 @@
         <DataTemplate DataType="{x:Type vm:ReportesViewModel}"><vistas:ReportesView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:UsuariosViewModel}"><vistas:UsuariosView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ConfiguracionViewModel}"><vistas:ConfiguracionView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AuditoriaViewModel}"><vistas:AuditoriaView /></DataTemplate>
     </Window.Resources>
 
     <DockPanel>
@@ -67,7 +68,21 @@
 
         <!-- Barra de estado -->
         <Border DockPanel.Dock="Bottom" Background="{StaticResource Superficie}" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="12,4">
-            <TextBlock Text="{Binding Conexion}" Style="{StaticResource Secundario}" FontSize="12" />
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding EstadoCopia}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="700">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Secundario}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CopiaConError}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Atraso}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding Conexion}" Style="{StaticResource Secundario}" FontSize="12" />
+            </DockPanel>
         </Border>
 
         <!-- Pantalla actual -->

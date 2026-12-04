@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Markup;
 using Cobranza.Datos;
@@ -70,13 +70,46 @@ public partial class App : Application
         if (login.ShowDialog() != true) { Shutdown(); return; }
 
         var principal = new MainWindow(_servicios!.GetRequiredService<PrincipalViewModel>());
-        principal.Closed += (_, _) =>
+        principal.Closed += async (_, _) =>
         {
-            if (principal.CerroSesion) MostrarLogin();
-            else Shutdown();
+            if (principal.CerroSesion) { MostrarLogin(); return; }
+            await CopiaAlCerrarAsync();
+            Shutdown();
         };
         MainWindow = principal;
         principal.Show();
+    }
+
+    /// <summary>En la PC principal, copia de seguridad final al cerrar el programa.</summary>
+    private async Task CopiaAlCerrarAsync()
+    {
+        var copias = _servicios!.GetRequiredService<CopiasAutomaticas>();
+        var espera = MostrarEspera("Guardando copia de seguridad…");
+        try { await copias.AlCerrarAsync(); }
+        finally { espera.Close(); }
+    }
+
+    /// <summary>Ventanita de "espere" mientras se hace algo que tarda.</summary>
+    private static Window MostrarEspera(string texto)
+    {
+        var espera = new Window
+        {
+            Title = "Sistema de Cobranzas",
+            Width = 360, Height = 120,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStyle = WindowStyle.ToolWindow,
+            Content = new System.Windows.Controls.TextBlock
+            {
+                Text = texto,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
+                FontSize = 13,
+            },
+        };
+        espera.Show();
+        return espera;
     }
 
     private static ConfiguracionConexion? PedirConexion(ConfiguracionConexion? actual, string? error)
@@ -88,23 +121,7 @@ public partial class App : Application
     /// <summary>Crea o actualiza la base. Devuelve null si salió bien, o el mensaje de error.</summary>
     private static async Task<string?> PrepararBaseAsync(ConfiguracionConexion config, bool demo)
     {
-        var espera = new Window
-        {
-            Title = "Sistema de Cobranzas",
-            Width = 360, Height = 120,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            ResizeMode = ResizeMode.NoResize,
-            WindowStyle = WindowStyle.ToolWindow,
-            Content = new System.Windows.Controls.TextBlock
-            {
-                Text = "Conectando con la base de datos…",
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
-                FontSize = 13,
-            },
-        };
-        espera.Show();
+        var espera = MostrarEspera("Conectando con la base de datos…");
         try
         {
             var opciones = new DbContextOptionsBuilder<CobranzaDbContext>().UseSqlServer(config.CadenaDeConexion()).Options;
@@ -130,7 +147,11 @@ public partial class App : Application
     {
         var s = new ServiceCollection();
         s.AddDbContextFactory<CobranzaDbContext>(o => o.UseSqlServer(config.CadenaDeConexion()));
+        s.AddSingleton(config);
         s.AddSingleton(new Sesion(config, demo));
+        s.AddSingleton<IUsuarioActual>(sp => sp.GetRequiredService<Sesion>());
+        s.AddSingleton<Auditor>();
+        s.AddSingleton<CopiasAutomaticas>();
 
         s.AddSingleton<Navegador>();
         s.AddSingleton<Dialogos>();
@@ -146,6 +167,8 @@ public partial class App : Application
         s.AddSingleton<CajaServicio>();
         s.AddSingleton<ReportesServicio>();
         s.AddSingleton<UsuariosServicio>();
+        s.AddSingleton<CopiasServicio>();
+        s.AddSingleton<AuditoriaServicio>();
 
         // Pantallas y formularios: uno nuevo cada vez que se abren.
         s.AddTransient<LoginViewModel>();
@@ -161,6 +184,7 @@ public partial class App : Application
         s.AddTransient<ReportesViewModel>();
         s.AddTransient<UsuariosViewModel>();
         s.AddTransient<ConfiguracionViewModel>();
+        s.AddTransient<AuditoriaViewModel>();
         s.AddTransient<ClienteFormViewModel>();
         s.AddTransient<FacturaFormViewModel>();
         s.AddTransient<PagoFormViewModel>();

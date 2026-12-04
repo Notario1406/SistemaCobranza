@@ -19,12 +19,14 @@ public partial class PrincipalViewModel : ObservableObject
     private readonly Sesion _sesion;
     private readonly EmpresaServicio _empresa;
     private readonly Navegador _navegador;
+    private readonly CopiasAutomaticas _copias;
 
-    public PrincipalViewModel(Sesion sesion, EmpresaServicio empresa, Navegador navegador)
+    public PrincipalViewModel(Sesion sesion, EmpresaServicio empresa, Navegador navegador, CopiasAutomaticas copias)
     {
         _sesion = sesion;
         _empresa = empresa;
         _navegador = navegador;
+        _copias = copias;
 
         // Cada usuario ve solo las secciones que su rol permite.
         var todas = new (string Nombre, Type Pantalla, Permiso? Permiso)[]
@@ -37,6 +39,7 @@ public partial class PrincipalViewModel : ObservableObject
             ("Cierre de caja", typeof(CajaViewModel), Permiso.CerrarCaja),
             ("Reportes", typeof(ReportesViewModel), Permiso.ExportarReportes),
             ("Usuarios", typeof(UsuariosViewModel), Permiso.GestionarUsuarios),
+            ("Auditoría", typeof(AuditoriaViewModel), Permiso.VerAuditoria),
             ("Configuración", typeof(ConfiguracionViewModel), Permiso.Configurar),
         };
         Secciones = todas.Where(s => s.Permiso is null || sesion.Puede(s.Permiso.Value))
@@ -49,6 +52,8 @@ public partial class PrincipalViewModel : ObservableObject
 
     [ObservableProperty] public partial string NombreEmpresa { get; set; } = "";
     [ObservableProperty] public partial object? Actual { get; set; }
+    [ObservableProperty] public partial string EstadoCopia { get; set; } = "";
+    [ObservableProperty] public partial bool CopiaConError { get; set; }
 
     public string Usuario => _sesion.UsuarioActual.NombreCompleto;
     public string Rol => Permisos.Nombre(_sesion.UsuarioActual.Rol);
@@ -66,6 +71,8 @@ public partial class PrincipalViewModel : ObservableObject
                 config.EmpresaCambiada += async () => NombreEmpresa = (await _empresa.ObtenerAsync()).Nombre;
         };
         NombreEmpresa = (await _empresa.ObtenerAsync()).Nombre;
+        _copias.AlCambiarEstado = (texto, error) => { EstadoCopia = texto; CopiaConError = error; };
+        _copias.Iniciar();
         await IrAAsync(Secciones[0]);
     }
 
@@ -80,6 +87,8 @@ public partial class PrincipalViewModel : ObservableObject
     private void CerrarSesion()
     {
         _navegador.Reiniciar();
+        _copias.Detener();
+        _copias.AlCambiarEstado = null;
         _sesion.Usuario = null;
         CerrarSesionPedido?.Invoke();
     }

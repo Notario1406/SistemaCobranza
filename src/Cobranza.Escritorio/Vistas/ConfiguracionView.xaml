@@ -59,10 +59,36 @@
 
             <Border Style="{StaticResource Tarjeta}">
                 <StackPanel>
-                    <TextBlock Text="Copia de seguridad" Style="{StaticResource Subtitulo}" />
-                    <TextBlock Style="{StaticResource Secundario}" TextWrapping="Wrap" Margin="0,0,0,10"
-                               Text="Guarda una copia completa de la base de datos en la PC principal. Hágala seguido y copie el archivo a un pendrive o a la nube." />
-                    <Button Content="Hacer copia de seguridad ahora" Command="{Binding CopiaDeSeguridadCommand}" HorizontalAlignment="Left" />
+                    <TextBlock Text="Copias de seguridad" Style="{StaticResource Subtitulo}" />
+                    <TextBlock Text="{Binding ExplicacionCopias}" Style="{StaticResource Secundario}" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                    <TextBlock Text="{Binding UltimaCopia}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ErrorCopia}" Style="{StaticResource MensajeError}" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,16">
+                        <Button Content="Hacer copia de seguridad ahora" Style="{StaticResource Primario}" Command="{Binding CopiaDeSeguridadCommand}" Margin="0,0,8,0" />
+                        <Button Content="Abrir carpeta de copias" Command="{Binding AbrirCarpetaCopiasCommand}"
+                                Visibility="{Binding EsPcPrincipal, Converter={StaticResource BoolAVisibilidad}}" />
+                        <TextBlock Text="Haciendo la copia…" Style="{StaticResource Secundario}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Visibility="{Binding HaciendoCopia, Converter={StaticResource BoolAVisibilidad}}" />
+                    </StackPanel>
+
+                    <CheckBox Content="Hacer copias automáticas" IsChecked="{Binding CopiasActivas}" Margin="0,0,0,10" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Guardar las copias de los últimos" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding DiasCopias, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="8,0" TextAlignment="Right" />
+                        <TextBlock Text="días (siempre quedan al menos las 5 más nuevas)" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Text="Además, copiar cada copia a esta carpeta (pendrive, disco externo u OneDrive):" Style="{StaticResource Etiqueta}" />
+                    <DockPanel Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Content="Quitar" Command="{Binding QuitarCarpetaExtraCommand}" Margin="8,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding ElegirCarpetaExtraCommand}" Margin="8,0,0,0" />
+                        <TextBox Text="{Binding CarpetaExtra}" IsReadOnly="True" />
+                    </DockPanel>
+                    <Button Content="Guardar configuración de copias" Command="{Binding GuardarCopiasCommand}" HorizontalAlignment="Left" />
+
+                    <TextBlock Style="{StaticResource Secundario}" TextWrapping="Wrap" Margin="0,14,0,0" FontSize="12"
+                               Text="Para recuperar los datos desde una copia, siga los pasos de docs/COPIAS.md (se hace con el programa cerrado en todas las PCs)." />
                 </StackPanel>
             </Border>
         </StackPanel>

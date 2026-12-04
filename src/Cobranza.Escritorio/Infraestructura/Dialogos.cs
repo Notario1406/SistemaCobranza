@@ -92,6 +92,12 @@ public sealed class Dialogos(IServiceProvider servicios)
         return dialogo.ShowDialog(Duenio) == true ? dialogo.FileName : null;
     }
 
+    public string? ElegirCarpeta(string titulo)
+    {
+        var dialogo = new OpenFolderDialog { Title = titulo };
+        return dialogo.ShowDialog(Duenio) == true ? dialogo.FolderName : null;
+    }
+
     public string? ElegirImagen()
     {
         var dialogo = new OpenFileDialog { Filter = "Imágenes|*.png;*.jpg;*.jpeg;*.bmp" };
