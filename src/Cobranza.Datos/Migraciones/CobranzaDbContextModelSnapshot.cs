@@ -127,6 +127,11 @@ namespace Cobranza.Datos.Migraciones
                     b.Property<DateOnly>("Vencimiento")
                         .HasColumnType("date");
 
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Vencimiento");
@@ -248,9 +253,6 @@ namespace Cobranza.Datos.Migraciones
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("CuotaId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("FacturaId")
                         .HasColumnType("uniqueidentifier");
 
@@ -270,6 +272,7 @@ namespace Cobranza.Datos.Migraciones
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("NumeroRecibo")
+                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
@@ -289,19 +292,41 @@ namespace Cobranza.Datos.Migraciones
 
                     b.HasIndex("ClienteId");
 
-                    b.HasIndex("CuotaId");
-
                     b.HasIndex("FacturaId");
 
                     b.HasIndex("Fecha");
 
                     b.HasIndex("NumeroRecibo")
                         .IsUnique()
-                        .HasFilter("[NumeroRecibo] IS NOT NULL AND [AnuladoEn] IS NULL");
+                        .HasFilter("[AnuladoEn] IS NULL");
 
                     b.HasIndex("UsuarioId");
 
                     b.ToTable("Pagos");
+                });
+
+            modelBuilder.Entity("Cobranza.Core.Modelos.PagoCuota", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CuotaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Monto")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("PagoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CuotaId");
+
+                    b.HasIndex("PagoId");
+
+                    b.ToTable("PagoCuotas", (string)null);
                 });
 
             modelBuilder.Entity("Cobranza.Core.Modelos.Promesa", b =>
@@ -412,19 +437,13 @@ namespace Cobranza.Datos.Migraciones
 
             modelBuilder.Entity("Cobranza.Core.Modelos.Pago", b =>
                 {
-                    b.HasOne("Cobranza.Core.Modelos.Cliente", null)
+                    b.HasOne("Cobranza.Core.Modelos.Cliente", "Cliente")
                         .WithMany()
                         .HasForeignKey("ClienteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Cobranza.Core.Modelos.Cuota", "Cuota")
-                        .WithMany()
-                        .HasForeignKey("CuotaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Cobranza.Core.Modelos.Factura", null)
+                    b.HasOne("Cobranza.Core.Modelos.Factura", "Factura")
                         .WithMany()
                         .HasForeignKey("FacturaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -434,6 +453,25 @@ namespace Cobranza.Datos.Migraciones
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Factura");
+                });
+
+            modelBuilder.Entity("Cobranza.Core.Modelos.PagoCuota", b =>
+                {
+                    b.HasOne("Cobranza.Core.Modelos.Cuota", "Cuota")
+                        .WithMany()
+                        .HasForeignKey("CuotaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cobranza.Core.Modelos.Pago", null)
+                        .WithMany("Aplicaciones")
+                        .HasForeignKey("PagoId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Cuota");
@@ -463,6 +501,11 @@ namespace Cobranza.Datos.Migraciones
             modelBuilder.Entity("Cobranza.Core.Modelos.Factura", b =>
                 {
                     b.Navigation("Cuotas");
+                });
+
+            modelBuilder.Entity("Cobranza.Core.Modelos.Pago", b =>
+                {
+                    b.Navigation("Aplicaciones");
                 });
 #pragma warning restore 612, 618
         }

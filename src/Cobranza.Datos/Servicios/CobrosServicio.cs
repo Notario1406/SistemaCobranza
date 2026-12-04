@@ -1,4 +1,4 @@
-using Cobranza.Core.Reglas;
+﻿using Cobranza.Core.Reglas;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cobranza.Datos.Servicios;
@@ -20,6 +20,7 @@ public sealed class CobrosServicio(IDbContextFactory<CobranzaDbContext> fabrica)
             .Select(c => new
             {
                 c.Id,
+                c.FacturaId,
                 c.Factura!.ClienteId,
                 c.Factura.Cliente!.Apellido,
                 c.Factura.Cliente.Nombre,
@@ -43,7 +44,7 @@ public sealed class CobrosServicio(IDbContextFactory<CobranzaDbContext> fabrica)
         var pendientes = filas.Select(f => new CuotaPendiente(
             f.Id, f.ClienteId, $"{f.Apellido}, {f.Nombre}", f.Cedula, f.Telefono, f.Barrio, f.Ciudad,
             f.NumeroFactura, f.Numero, f.CantidadCuotas, f.Saldo, f.Vencimiento,
-            f.Promesa?.FechaPrometida, f.Promesa?.MontoPrometido));
+            f.Promesa?.FechaPrometida, f.Promesa?.MontoPrometido, f.FacturaId));
 
         return CobrosDelDia.Calcular(pendientes, hoy, diasAdelante);
     }

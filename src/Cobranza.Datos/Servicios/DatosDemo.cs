@@ -1,4 +1,4 @@
-﻿using Cobranza.Core.Modelos;
+using Cobranza.Core.Modelos;
 using Cobranza.Core.Reglas;
 using Cobranza.Core.Seguridad;
 using Microsoft.EntityFrameworkCore;
@@ -157,13 +157,15 @@ public static class DatosDemo
                     cuota.MontoPagado = pagado;
                     var diaPago = p.Vencimiento.AddDays(r.Next(-3, 4));
                     if (diaPago > hoy) diaPago = hoy;
+                    // Varias cuotas recién vencidas se cobran hoy, para que el cierre de caja de la demo tenga movimientos.
+                    if (p.Vencimiento >= hoy.AddDays(-6) && r.NextDouble() < 0.6) diaPago = hoy;
                     db.Pagos.Add(new Pago
                     {
-                        ClienteId = cliente.Id, FacturaId = factura.Id, Cuota = cuota,
+                        ClienteId = cliente.Id, FacturaId = factura.Id,
+                        Aplicaciones = [new PagoCuota { Cuota = cuota, Monto = pagado }],
                         Fecha = diaPago.ToDateTime(new TimeOnly(r.Next(8, 18), r.Next(0, 60))),
                         Monto = pagado,
                         Metodo = r.NextDouble() < 0.85 ? MetodoPago.Efectivo : MetodoPago.Transferencia,
-                        NumeroRecibo = (nroRecibo++).ToString(),
                         UsuarioId = cobrador.Id,
                         Usuario = cobrador.NombreCompleto,
                     });
@@ -185,6 +187,10 @@ public static class DatosDemo
                 }
             }
         }
+
+        // Los recibos del talonario se numeran en orden de fecha, como en la realidad.
+        foreach (var pago in db.ChangeTracker.Entries<Pago>().Select(e => e.Entity).OrderBy(p => p.Fecha))
+            pago.NumeroRecibo = (nroRecibo++).ToString();
 
         await db.SaveChangesAsync(ct);
     }

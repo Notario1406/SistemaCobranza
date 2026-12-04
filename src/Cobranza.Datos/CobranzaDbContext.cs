@@ -10,6 +10,7 @@ public class CobranzaDbContext(DbContextOptions<CobranzaDbContext> options) : Db
     public DbSet<Factura> Facturas => Set<Factura>();
     public DbSet<Cuota> Cuotas => Set<Cuota>();
     public DbSet<Pago> Pagos => Set<Pago>();
+    public DbSet<PagoCuota> PagoCuotas => Set<PagoCuota>();
     public DbSet<Promesa> Promesas => Set<Promesa>();
     public DbSet<Empresa> Empresa => Set<Empresa>();
 
@@ -61,6 +62,8 @@ public class CobranzaDbContext(DbContextOptions<CobranzaDbContext> options) : Db
             e.HasOne(c => c.Factura).WithMany(f => f.Cuotas).HasForeignKey(c => c.FacturaId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(c => new { c.FacturaId, c.Numero }).IsUnique();
             e.HasIndex(c => c.Vencimiento);
+            // Control de concurrencia: si dos PCs cobran la misma cuota a la vez, la segunda recibe un aviso.
+            e.Property<byte[]>("Version").IsRowVersion();
             e.Ignore(c => c.Saldo);
             e.Ignore(c => c.EstaPagada);
         });
@@ -69,16 +72,22 @@ public class CobranzaDbContext(DbContextOptions<CobranzaDbContext> options) : Db
         {
             e.Property(p => p.NumeroRecibo).HasMaxLength(30);
             // El N° de recibo no se repite entre pagos vigentes.
-            e.HasIndex(p => p.NumeroRecibo).IsUnique().HasFilter("[NumeroRecibo] IS NOT NULL AND [AnuladoEn] IS NULL");
+            e.HasIndex(p => p.NumeroRecibo).IsUnique().HasFilter("[AnuladoEn] IS NULL");
             e.HasIndex(p => p.Fecha);
             e.HasIndex(p => p.ClienteId);
             e.Property(p => p.Observaciones).HasMaxLength(1000);
             e.Property(p => p.MotivoAnulacion).HasMaxLength(500);
-            e.HasOne(p => p.Cuota).WithMany().HasForeignKey(p => p.CuotaId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne<Cliente>().WithMany().HasForeignKey(p => p.ClienteId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne<Factura>().WithMany().HasForeignKey(p => p.FacturaId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Cliente).WithMany().HasForeignKey(p => p.ClienteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Factura).WithMany().HasForeignKey(p => p.FacturaId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(p => p.Aplicaciones).WithOne().HasForeignKey(a => a.PagoId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Usuario>().WithMany().HasForeignKey(p => p.UsuarioId).OnDelete(DeleteBehavior.Restrict);
             e.Ignore(p => p.EstaAnulado);
+        });
+
+        b.Entity<PagoCuota>(e =>
+        {
+            e.ToTable("PagoCuotas");
+            e.HasOne(a => a.Cuota).WithMany().HasForeignKey(a => a.CuotaId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<Promesa>(e =>
