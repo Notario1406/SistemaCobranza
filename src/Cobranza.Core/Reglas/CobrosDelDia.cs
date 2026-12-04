@@ -1,4 +1,4 @@
-namespace Cobranza.Core.Reglas;
+﻿namespace Cobranza.Core.Reglas;
 
 /// <summary>Una cuota impaga con los datos que necesita la pantalla de cobros.</summary>
 public sealed record CuotaPendiente(
@@ -15,7 +15,8 @@ public sealed record CuotaPendiente(
     long Saldo,
     DateOnly Vencimiento,
     DateOnly? FechaPromesa,
-    long? MontoPromesa);
+    long? MontoPromesa,
+    Guid FacturaId = default);
 
 public enum GrupoCobro
 {
