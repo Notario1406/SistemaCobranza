@@ -56,8 +56,8 @@ Sin `--demo` usa la base real `Cobranza`. La primera vez pregunta dónde está l
 ## Estado
 
 - [x] **Etapa 1**: solución, base de datos, login, primer uso, conexión configurable, Cobros del día, pruebas.
-- [ ] Etapa 2: clientes, facturas con plan de cuotas, pagos, anulaciones, promesas, importar desde Excel.
-- [ ] Etapa 3: cierre de caja, reportes PDF/Excel, usuarios, auditoría, copias de seguridad, configuración.
+- [x] **Etapa 2**: clientes con ficha, facturas con plan de cuotas, pagos repartidos en cuotas, anulaciones con motivo, promesas, búsqueda por C.I., teléfono o nombre. *Falta: importar desde Excel.*
+- [x] **Etapa 3**: cierre de caja con aviso de recibos faltantes, reportes en PDF y Excel, usuarios y roles, configuración, copia de seguridad. *Falta: auditoría y copias automáticas.*
 - [ ] Etapa 4: clientes por cobrador y servicio de sincronización (ASP.NET Core).
 - [ ] Etapa 5: app Android del cobrador (.NET MAUI, funciona sin internet).
 - [ ] Etapa 6: instalador.

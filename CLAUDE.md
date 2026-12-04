@@ -30,6 +30,9 @@ Claude Code lo lee al abrir el proyecto. Mantenerlo actualizado. **Este reposito
 - Plan completo y etapas: `docs/PLAN.md`.
 
 ## Estado (diciembre 2026)
-- Etapa 1 terminada: solución, base, login, primer uso, conexión configurable (PC principal / adicional), Cobros del día, 51 pruebas.
-- Siguiente: etapa 2 (clientes, facturas con plan de cuotas, pagos, anulaciones, promesas, importar Excel).
+- Etapa 1 terminada: solución, base, login, primer uso, conexión configurable (PC principal / adicional), Cobros del día.
+- Etapas 2 y 3 casi completas: Clientes + ficha, Facturas, Pagos (un pago se reparte en cuotas: tablas `Pagos` + `PagoCuotas`), Promesas, Cierre de caja, Reportes Excel/PDF (ClosedXML, QuestPDF Community), Usuarios, Configuración + copia de seguridad. 103 pruebas.
+- Búsqueda: `Reglas/Busqueda.cs` (C.I. con o sin puntos, teléfono con o sin espacios, nombre en cualquier orden, sin importar acentos). Usarla en toda lista nueva.
+- Pantallas: `Navegador` + DataTemplates en `MainWindow.xaml`; formularios con `FormularioBase` y `Dialogos`. Ojo: `WindowStartupLocation` no va en estilos de WPF (no es dependency property).
+- Falta: importar Excel (necesita las columnas del Excel de la tienda), tabla de auditoría, copias automáticas. Después: etapa 4 (sincronización) y 5 (app Android).
 - La versión web anterior (React + PHP) queda en otra carpeta como referencia de pantallas y lógica; no se sube a este repositorio.
